@@ -45,8 +45,9 @@
 │   │   ├── projects/page.tsx     # Проекты (Канбан / Гант)
 │   │   ├── habits/page.tsx       # Привычки (недельный чеклист по дням недели)
 │   │   └── layout.tsx            # Layout с навигацией + auth guard
+│   ├── api/telegram/auth/route.ts # Mini App initData → Supabase Auth cookie-session
 │   ├── api/telegram/webhook/route.ts # Telegram Bot webhook (/start, /test, link callbacks)
-│   ├── layout.tsx                # PWA metadata, viewport, icons
+│   ├── layout.tsx                # PWA metadata + Telegram WebApp SDK (beforeInteractive)
 │   ├── globals.css               # Кастомные стили селектов и пр.
 │   └── page.tsx                  # redirect → /today
 ├── components/
@@ -116,6 +117,7 @@
 │   ├── taskStats.ts              # TTM-метрики задачи: в работе, lead time, до/после дедлайна
 │   ├── archive.ts                # isArchivedTask(t) — done + updated_at > 14 дней
 │   ├── telegram.ts               # Server-only helper: Telegram Bot API + лог
+│   ├── telegramInitData.ts       # HMAC + freshness-валидация Telegram Mini App initData
 │   └── types.ts                  # Type-ы и enum-словари (STATUSES, PRIORITIES, etc.)
 ├── middleware.ts                 # Next.js middleware → updateSession
 ├── scripts/
@@ -178,7 +180,8 @@ npm test          # vitest run — однократный прогон
 npm run test:watch # с автоповтором при изменениях
 ```
 Покрывают чистые функции в `lib/`: `dueStatus`, `archive`, `dates`,
-`taskStats` (включая `aggregateTtm`), `habitStats` (стрики, completion rate).
+`taskStats` (включая `aggregateTtm`), `habitStats` (стрики, completion rate),
+`telegramInitData` (HMAC, freshness, tamper/duplicate rejection).
 Конфиг — `vitest.config.ts`, файлы — `lib/**/*.test.ts`.
 
 ### Переменные окружения
@@ -329,9 +332,13 @@ create index on habit_logs(date);
 
 Реализация по фазам:
 
-- **Фаза 1 — identity-хребет (текущая).** Миграция 030: таблица `app_users (id uuid, telegram_id, username, display_name, legacy_assignee)`. `legacy_assignee` — мост к старому enum `nick|galya` на время переезда. Засеяна двумя каноническими + подтянут `telegram_id` из `telegram_links`. Прикладной код пока не тронут (всё ещё работает через enum). **Allowlist = наличие строки в `app_users` с непустым `telegram_id`** (отдельной таблицы нет). Дальше в Фазе 1: auth-эндпоинт `/api/telegram/auth` (валидирует initData по HMAC bot-токена → мапит telegram_id → app_users.id → минтит Supabase-совместимый JWT → cookie-сессия; RLS через `auth.uid()` продолжает работать). Незнакомый telegram_id → 403.
+- **Фаза 1 — identity-хребет + Mini App auth (готово).** Миграция 030 добавляет `app_users (id uuid, telegram_id, username, display_name, legacy_assignee)` и засевает Никиту/Галочку из `telegram_links`. `/api/telegram/auth` валидирует исходный `initData` по Telegram HMAC, принимает только свежие данные (≤5 минут), проверяет allowlist по `app_users.telegram_id`, затем через `legacy_assignee` мапит пользователя на существующий email Supabase Auth. Сервер генерирует одноразовый magic-link token **без письма**, обменивает его на штатную Supabase access+refresh session и отдаёт cookies через `@supabase/ssr`. Поэтому middleware, Realtime и email-фоллбэк используют одну auth-систему; самодельных JWT/cookies нет. Пользователи без `legacy_assignee` получат `account_not_ready` до Фазы 2, неизвестный `telegram_id` → 403.
 - **Фаза 2 — data-refactor (под круг).** Заменить enum `assignee` на `user_id` (app_users.id) везде: `tasks.assignees`, `projects.assignees`, `comments.author`, `habits.assignee`, `telegram_links`. Колонку `legacy_assignee` можно убрать. Переписать RLS с пермиссивной («все authenticated видят всё») на per-user/ownership.
 - **Фаза 3 — модель видимости (под круг).** Сейчас все видят всё. На 4+ людях это неверно — нужно решить модель шеринга (личное приватно + явный шеринг с конкретными людьми / парами). Решается перед Фазой 2.
+
+Активация Mini App после деплоя: в `@BotFather` настроить Main Mini App или
+`/setmenubutton` на production URL. Только запуск через Telegram даёт подписанный
+`Telegram.WebApp.initData`; обычный браузер продолжает показывать email-вход.
 
 ## Статусы и значения
 
