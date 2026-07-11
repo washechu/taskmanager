@@ -2,11 +2,23 @@
 
 export const dynamic = 'force-dynamic'
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
 
 type Mode = 'login' | 'reset'
+
+declare global {
+  interface Window {
+    Telegram?: {
+      WebApp?: {
+        initData: string
+        ready(): void
+        expand(): void
+      }
+    }
+  }
+}
 
 export default function LoginPage() {
   const [mode, setMode] = useState<Mode>('login')
@@ -15,8 +27,48 @@ export default function LoginPage() {
   const [error, setError] = useState('')
   const [info, setInfo] = useState('')
   const [loading, setLoading] = useState(false)
+  const [telegramLoading, setTelegramLoading] = useState(false)
+  const telegramAttempted = useRef(false)
   const router = useRouter()
   const supabase = createClient()
+
+  useEffect(() => {
+    const webApp = window.Telegram?.WebApp
+    const initData = webApp?.initData
+    if (!webApp || !initData || telegramAttempted.current) return
+
+    telegramAttempted.current = true
+    webApp.ready()
+    webApp.expand()
+    setTelegramLoading(true)
+    setError('')
+
+    fetch('/api/telegram/auth', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'same-origin',
+      body: JSON.stringify({ initData }),
+    })
+      .then(async response => {
+        const body = await response.json().catch(() => ({})) as { error?: string }
+        if (!response.ok) throw new Error(body.error ?? 'auth_failed')
+        router.replace('/today')
+        router.refresh()
+      })
+      .catch(err => {
+        const code = err instanceof Error ? err.message : 'auth_failed'
+        if (code === 'not_allowed') {
+          setError('Этот Telegram-аккаунт не добавлен в разрешённый круг.')
+        } else if (code === 'init_data_expired') {
+          setError('Сессия Telegram устарела. Закрой и заново открой приложение.')
+        } else if (code === 'account_not_ready') {
+          setError('Этот аккаунт пока не готов для входа через Telegram.')
+        } else {
+          setError('Не удалось войти через Telegram. Можно войти по email ниже.')
+        }
+        setTelegramLoading(false)
+      })
+  }, [router])
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -61,6 +113,11 @@ export default function LoginPage() {
         {mode === 'login' ? (
           <form onSubmit={handleLogin} className="rounded-2xl bg-white p-8 shadow-sm dark:bg-gray-900">
             <div className="flex flex-col gap-4">
+              {telegramLoading && (
+                <p className="rounded-lg bg-blue-50 px-3 py-2 text-sm text-blue-700 dark:bg-blue-950 dark:text-blue-300">
+                  Входим через Telegram…
+                </p>
+              )}
               <div>
                 <label className="mb-1 block text-sm font-medium text-gray-600 dark:text-gray-300">Email</label>
                 <input
@@ -100,7 +157,7 @@ export default function LoginPage() {
 
               <button
                 type="submit"
-                disabled={loading}
+                disabled={loading || telegramLoading}
                 className="w-full rounded-xl bg-blue-600 py-3 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
               >
                 {loading ? 'Вход...' : 'Войти'}
