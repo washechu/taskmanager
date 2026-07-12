@@ -138,7 +138,7 @@ export default function TodayPage() {
         <p className="mt-1 text-xs capitalize text-gray-400 dark:text-gray-500">{dateLabel}</p>
       </div>
 
-      <div className="flex-1 overflow-auto p-4 pb-16 md:pb-4">
+      <div className="app-scroll-with-fab flex-1 overflow-auto p-4">
         <div className="mx-auto max-w-2xl">
           <div className="mb-4">
             <QuickAddTask

@@ -1,5 +1,6 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
+import { safeNextPath } from '@/lib/authRedirect'
 
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request })
@@ -38,12 +39,17 @@ export async function updateSession(request: NextRequest) {
   if (!user && !isLoginPage && !isAuthFlow && !isApiRoute) {
     const url = request.nextUrl.clone()
     url.pathname = '/login'
+    url.search = ''
+    url.searchParams.set('next', `${request.nextUrl.pathname}${request.nextUrl.search}`)
     return NextResponse.redirect(url)
   }
 
   if (user && isLoginPage) {
     const url = request.nextUrl.clone()
-    url.pathname = '/today'
+    const destination = safeNextPath(request.nextUrl.searchParams.get('next'))
+    const [pathname, query = ''] = destination.split('?')
+    url.pathname = pathname
+    url.search = query ? `?${query}` : ''
     return NextResponse.redirect(url)
   }
 

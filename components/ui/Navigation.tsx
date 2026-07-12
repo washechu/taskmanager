@@ -125,7 +125,7 @@ export function Navigation() {
 
       {/* Mobile bottom nav (just main sections + view chips above) */}
       <nav
-        className="fixed bottom-0 left-0 right-0 z-30 flex border-t border-gray-200 bg-white pb-[env(safe-area-inset-bottom)] dark:border-gray-800 dark:bg-gray-900 md:hidden"
+        className="fixed bottom-0 left-0 right-0 z-30 flex border-t border-gray-200 bg-white pr-[var(--app-safe-right)] pb-[var(--app-safe-bottom)] pl-[var(--app-safe-left)] dark:border-gray-800 dark:bg-gray-900 md:hidden"
       >
         {links.map(link => {
           const active = pathname.startsWith(link.href)

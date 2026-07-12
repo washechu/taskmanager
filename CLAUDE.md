@@ -80,6 +80,8 @@
 │   ├── habits/
 │   │   ├── HabitsView.tsx        # Карточки: WeekStrip для daily/weekdays, MonthGrid для monthdays
 │   │   └── HabitModal.tsx        # Модалка привычки (view + edit) + HabitForm (эмодзи-иконка) + блок «Статистика»
+│   ├── telegram/
+│   │   └── TelegramProvider.tsx # SDK lifecycle, theme/viewport и стек BackButton
 │   └── ui/                       # Базовые примитивы дизайн-системы
 │       ├── Modal.tsx             # Единый шелл диалогов: overlay+panel+header+body, layer/size/dismissable
 │       ├── ConfirmModal.tsx      # Поверх Modal: подтверждение действия, layer=confirm
@@ -339,6 +341,13 @@ create index on habit_logs(date);
 - **Фаза 1 — identity-хребет + Mini App auth (готово).** Миграция 030 добавляет `app_users (id uuid, telegram_id, username, display_name, legacy_assignee)` и засевает Никиту/Галочку из `telegram_links`. `/api/telegram/auth` валидирует исходный `initData` по Telegram HMAC, принимает только свежие данные (≤5 минут), проверяет allowlist по `app_users.telegram_id`, затем через `legacy_assignee` мапит пользователя на существующий email Supabase Auth. Сервер генерирует одноразовый magic-link token **без письма**, обменивает его на штатную Supabase access+refresh session и отдаёт cookies через `@supabase/ssr`. Поэтому middleware, Realtime и email-фоллбэк используют одну auth-систему; самодельных JWT/cookies нет. Пользователи без `legacy_assignee` получат `account_not_ready` до Фазы 2, неизвестный `telegram_id` → 403.
 - **Фаза 2 — data-refactor (под круг).** Заменить enum `assignee` на `user_id` (app_users.id) везде: `tasks.assignees`, `projects.assignees`, `comments.author`, `habits.assignee`, `telegram_links`. Колонку `legacy_assignee` можно убрать. Переписать RLS с пермиссивной («все authenticated видят всё») на per-user/ownership.
 - **Фаза 3 — модель видимости (под круг).** Сейчас все видят всё. На 4+ людях это неверно — нужно решить модель шеринга (личное приватно + явный шеринг с конкретными людьми / парами). Решается перед Фазой 2.
+
+Telegram shell инициализируется в root layout независимо от того, показывалась ли login page:
+
+- `TelegramProvider` вызывает `ready()` / `expand()`, синхронизирует тему, stable viewport и header/background/bottom bar;
+- `Modal` регистрируется в стеке Telegram BackButton; вложенный confirm закрывается первым;
+- middleware передаёт исходный путь через `/login?next=...`, поэтому deep link в задачу не теряется после Telegram/email auth;
+- app shell использует Telegram content-safe-area и `viewportStableHeight` с browser/PWA fallback.
 
 Активация Mini App после деплоя: в `@BotFather` настроить Main Mini App или
 `/setmenubutton` на production URL. Только запуск через Telegram даёт подписанный

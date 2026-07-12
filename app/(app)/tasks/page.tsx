@@ -144,7 +144,7 @@ function TasksPageInner() {
       </div>
 
       {/* View body */}
-      <div className="flex-1 overflow-auto p-4">
+      <div className="app-scroll-with-fab flex-1 overflow-auto p-4">
         {loading ? (
           <KanbanSkeleton />
         ) : filteredTasks.length === 0 && hasFilters ? (

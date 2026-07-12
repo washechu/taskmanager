@@ -12,9 +12,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   return (
     <TagsProvider>
-      <div className="flex min-h-screen flex-col md:flex-row">
+      <div className="app-shell flex flex-col md:flex-row">
         <Navigation />
-        <main className="flex-1 overflow-hidden pt-[env(safe-area-inset-top)] pb-16 md:pb-0 md:pt-0">
+        <main className="app-main flex-1 overflow-hidden">
           {children}
         </main>
       </div>

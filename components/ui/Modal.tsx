@@ -2,6 +2,7 @@
 
 import { useEffect, type ReactNode } from 'react'
 import { IconButton } from './IconButton'
+import { useTelegram } from '@/components/telegram/TelegramProvider'
 
 interface ModalProps {
   onClose: () => void
@@ -38,12 +39,19 @@ export function Modal({
   dismissable = true,
   children,
 }: ModalProps) {
+  const { isTelegram, registerBackHandler } = useTelegram()
+
   useEffect(() => {
     if (!dismissable) return
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [onClose, dismissable])
+
+  useEffect(() => {
+    if (!isTelegram) return
+    return registerBackHandler(onClose)
+  }, [isTelegram, onClose, registerBackHandler])
 
   const z = layer === 'confirm' ? 'z-50' : 'z-40'
 
@@ -52,7 +60,7 @@ export function Modal({
       className={`fixed inset-0 ${z} flex items-end justify-center bg-black/40 p-0 sm:items-center sm:p-4`}
       onClick={e => dismissable && e.target === e.currentTarget && onClose()}
     >
-      <div className={`flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-2xl bg-white shadow-xl dark:bg-gray-900 ${SIZE[size]} sm:rounded-2xl`}>
+      <div className={`app-modal-panel flex w-full flex-col overflow-hidden rounded-t-2xl bg-white shadow-xl dark:bg-gray-900 ${SIZE[size]} sm:rounded-2xl`}>
         {title !== undefined && (
           <div className="flex items-center justify-between gap-3 border-b border-gray-100 px-5 py-4 dark:border-gray-800">
             <h2 className="flex min-w-0 items-center gap-2 truncate text-base font-semibold text-gray-900 dark:text-white">
@@ -66,7 +74,7 @@ export function Modal({
             </div>
           </div>
         )}
-        <div className="flex-1 overflow-y-auto px-5 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+        <div className="app-modal-body flex-1 overflow-y-auto px-5 pt-4">
           {children}
         </div>
       </div>
