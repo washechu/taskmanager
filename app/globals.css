@@ -5,13 +5,21 @@
 :root {
   --background: #f9fafb;
   --foreground: #111827;
+  --app-viewport-height: var(--tg-app-stable-height, var(--tg-viewport-stable-height, 100dvh));
+  --app-safe-top: max(env(safe-area-inset-top), var(--tg-content-safe-area-inset-top, 0px));
+  --app-safe-right: max(env(safe-area-inset-right), var(--tg-content-safe-area-inset-right, 0px));
+  --app-safe-bottom: max(env(safe-area-inset-bottom), var(--tg-content-safe-area-inset-bottom, 0px));
+  --app-safe-left: max(env(safe-area-inset-left), var(--tg-content-safe-area-inset-left, 0px));
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0f172a;
-    --foreground: #f1f5f9;
-  }
+:root.dark {
+  --background: #0f172a;
+  --foreground: #f1f5f9;
+}
+
+:root.telegram-mini-app {
+  --background: var(--tg-theme-bg-color, #f9fafb);
+  --foreground: var(--tg-theme-text-color, #111827);
 }
 
 body {
@@ -19,10 +27,47 @@ body {
   background: var(--background);
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
+  min-height: var(--app-viewport-height);
+  overscroll-behavior: none;
 }
 
 * {
   box-sizing: border-box;
+}
+
+.app-shell {
+  height: var(--app-viewport-height);
+  min-height: var(--app-viewport-height);
+  overflow: hidden;
+}
+
+.app-main {
+  padding-top: var(--app-safe-top);
+  padding-right: var(--app-safe-right);
+  padding-bottom: calc(56px + var(--app-safe-bottom));
+  padding-left: var(--app-safe-left);
+}
+
+.app-modal-panel {
+  max-height: min(92dvh, calc(var(--app-viewport-height) - var(--app-safe-top)));
+}
+
+.app-modal-body {
+  padding-bottom: calc(1rem + var(--app-safe-bottom));
+}
+
+.app-scroll-with-fab {
+  padding-bottom: calc(8.75rem + var(--app-safe-bottom));
+}
+
+@media (min-width: 768px) {
+  .app-main {
+    padding: 0;
+  }
+
+  .app-scroll-with-fab {
+    padding-bottom: 6rem;
+  }
 }
 
 /* Custom scrollbar */

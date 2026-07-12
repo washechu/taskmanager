@@ -69,7 +69,7 @@ export default function HabitsPage() {
         </div>
       </div>
 
-      <div className="flex-1 overflow-auto p-4 pb-[calc(140px+env(safe-area-inset-bottom))] md:pb-24">
+      <div className="app-scroll-with-fab flex-1 overflow-auto p-4">
         {loading ? (
           <div className="mx-auto max-w-2xl space-y-3">
             {[0, 1, 2].map(i => (

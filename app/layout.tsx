@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next'
 import Script from 'next/script'
 import './globals.css'
+import { TelegramProvider } from '@/components/telegram/TelegramProvider'
 
 export const metadata: Metadata = {
   title: 'Планировщик',
@@ -31,8 +32,6 @@ export const viewport: Viewport = {
   themeColor: '#3b82f6',
   width: 'device-width',
   initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
   viewportFit: 'cover',
 }
 
@@ -45,7 +44,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           strategy="beforeInteractive"
         />
       </head>
-      <body>{children}</body>
+      <body><TelegramProvider>{children}</TelegramProvider></body>
     </html>
   )
 }

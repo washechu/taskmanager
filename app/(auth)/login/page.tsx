@@ -5,20 +5,11 @@ export const dynamic = 'force-dynamic'
 import { useEffect, useRef, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
+import { safeNextPath } from '@/lib/authRedirect'
+import { getTelegramWebApp } from '@/lib/telegramWebApp'
+import { useTelegram } from '@/components/telegram/TelegramProvider'
 
 type Mode = 'login' | 'reset'
-
-declare global {
-  interface Window {
-    Telegram?: {
-      WebApp?: {
-        initData: string
-        ready(): void
-        expand(): void
-      }
-    }
-  }
-}
 
 export default function LoginPage() {
   const [mode, setMode] = useState<Mode>('login')
@@ -31,15 +22,15 @@ export default function LoginPage() {
   const telegramAttempted = useRef(false)
   const router = useRouter()
   const supabase = createClient()
+  const { initialized: telegramInitialized } = useTelegram()
+  const destination = () => safeNextPath(new URLSearchParams(window.location.search).get('next'))
 
   useEffect(() => {
-    const webApp = window.Telegram?.WebApp
+    const webApp = getTelegramWebApp()
     const initData = webApp?.initData
     if (!webApp || !initData || telegramAttempted.current) return
 
     telegramAttempted.current = true
-    webApp.ready()
-    webApp.expand()
     setTelegramLoading(true)
     setError('')
 
@@ -52,7 +43,7 @@ export default function LoginPage() {
       .then(async response => {
         const body = await response.json().catch(() => ({})) as { error?: string }
         if (!response.ok) throw new Error(body.error ?? 'auth_failed')
-        router.replace('/today')
+        router.replace(destination())
         router.refresh()
       })
       .catch(err => {
@@ -79,7 +70,7 @@ export default function LoginPage() {
     if (error) {
       setError('Неверный email или пароль')
     } else {
-      router.push('/today')
+      router.push(destination())
       router.refresh()
     }
     setLoading(false)
@@ -101,7 +92,7 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-gray-50 px-4 dark:bg-gray-950">
+    <div className="flex min-h-[var(--app-viewport-height)] flex-col items-center justify-center bg-gray-50 px-4 pt-[var(--app-safe-top)] pb-[var(--app-safe-bottom)] dark:bg-gray-950">
       <div className="w-full max-w-sm">
         <div className="mb-8 text-center">
           <h1 className="text-3xl font-bold text-gray-900 dark:text-white">Планировщик</h1>
@@ -110,14 +101,16 @@ export default function LoginPage() {
           </p>
         </div>
 
-        {mode === 'login' ? (
+        {!telegramInitialized || telegramLoading ? (
+          <div className="rounded-2xl bg-white p-8 text-center shadow-sm dark:bg-gray-900">
+            <div className="mx-auto h-6 w-6 animate-spin rounded-full border-2 border-blue-200 border-t-blue-600" />
+            <p className="mt-3 text-sm text-gray-500 dark:text-gray-400">
+              {telegramLoading ? 'Входим через Telegram…' : 'Открываем планировщик…'}
+            </p>
+          </div>
+        ) : mode === 'login' ? (
           <form onSubmit={handleLogin} className="rounded-2xl bg-white p-8 shadow-sm dark:bg-gray-900">
             <div className="flex flex-col gap-4">
-              {telegramLoading && (
-                <p className="rounded-lg bg-blue-50 px-3 py-2 text-sm text-blue-700 dark:bg-blue-950 dark:text-blue-300">
-                  Входим через Telegram…
-                </p>
-              )}
               <div>
                 <label className="mb-1 block text-sm font-medium text-gray-600 dark:text-gray-300">Email</label>
                 <input
