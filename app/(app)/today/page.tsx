@@ -10,6 +10,7 @@ import { useHabits } from '@/lib/hooks/useHabits'
 import { useCurrentUser } from '@/lib/hooks/useCurrentUser'
 import { TaskModal } from '@/components/tasks/TaskModal'
 import { TaskForm } from '@/components/tasks/TaskForm'
+import { QuickAddTask } from '@/components/tasks/QuickAddTask'
 import { Fab } from '@/components/ui/Fab'
 import { Modal } from '@/components/ui/Modal'
 import { PriorityBadge } from '@/components/ui/PriorityBadge'
@@ -136,6 +137,14 @@ export default function TodayPage() {
 
       <div className="flex-1 overflow-auto p-4 pb-16 md:pb-4">
         <div className="mx-auto max-w-2xl">
+          <div className="mb-4">
+            <QuickAddTask
+              assignee={currentUser.assignee}
+              dueDate={todayIso}
+              placeholder="Быстро добавить на сегодня…"
+              onCreate={createTask}
+            />
+          </div>
           {(tasksLoading || habitsLoading) ? (
             <TodaySkeleton />
           ) : allClear ? (
