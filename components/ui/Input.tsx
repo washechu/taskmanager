@@ -20,7 +20,7 @@ export function Input({ invalid, className = '', ...rest }: InputProps) {
   return (
     <input
       {...rest}
-      className={`h-10 w-full rounded-lg border bg-white px-3 text-sm outline-none transition-colors focus:ring-2 focus:ring-blue-500 dark:bg-gray-900 dark:text-gray-300 ${borderCls} ${className}`}
+      className={`h-10 w-full rounded-lg border bg-white px-3 text-base outline-none transition-colors focus:ring-2 focus:ring-blue-500 dark:bg-gray-900 dark:text-gray-300 sm:text-sm ${borderCls} ${className}`}
     />
   )
 }

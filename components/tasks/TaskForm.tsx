@@ -16,7 +16,7 @@ import { TextArea } from '@/components/ui/TextArea'
 import { DateInput } from '@/components/ui/DateInput'
 import { AssigneePicker } from '@/components/ui/AssigneePicker'
 import { SegmentedControl } from '@/components/ui/SegmentedControl'
-import { recurrenceDates, validateRecurrence } from '@/lib/recurrence'
+import { validateRecurrence } from '@/lib/recurrence'
 
 type TaskFormData = Omit<Task, 'id' | 'created_at' | 'updated_at' | 'completed_at'>
 
@@ -85,11 +85,30 @@ export function TaskForm({
 
   const needsAssignee = form.category === 'family' && form.assignees.length === 0
   const recurrenceError = repeat ? validateRecurrence(recurrence) : null
-  const occurrenceCount = repeat && !recurrenceError ? recurrenceDates(recurrence).length : 0
-
   const toggleRepeat = () => {
     setRepeat(value => !value)
-    if (!repeat) setForm(value => ({ ...value, category: 'personal', due_date: null }))
+    if (!repeat) {
+      setForm(value => ({ ...value, category: 'personal', due_date: null }))
+      setRecurrence(value => ({
+        ...value,
+        weekdays: value.weekdays.length > 0
+          ? value.weekdays
+          : [new Date().getDay() || 7],
+      }))
+    }
+  }
+
+  const setRecurrenceSchedule = (scheduleType: RecurrenceScheduleType) => {
+    setRecurrence(value => ({
+      ...value,
+      schedule_type: scheduleType,
+      weekdays: scheduleType === 'weekdays' && value.weekdays.length === 0
+        ? [new Date().getDay() || 7]
+        : value.weekdays,
+      monthdays: scheduleType === 'monthdays' && value.monthdays.length === 0
+        ? [new Date().getDate()]
+        : value.monthdays,
+    }))
   }
 
   const toggleRecurrenceDay = (field: 'weekdays' | 'monthdays', day: number) => {
@@ -127,10 +146,7 @@ export function TaskForm({
 
       {allowRecurrence && (
         <label className="flex cursor-pointer items-center justify-between rounded-xl border border-gray-200 p-3 dark:border-gray-700">
-          <span>
-            <span className="block text-sm font-medium text-gray-900 dark:text-gray-100">🔁 Повторять</span>
-            <span className="block text-xs text-gray-400">Создавать отдельные занятия в календаре</span>
-          </span>
+          <span className="text-sm font-medium text-gray-900 dark:text-gray-100">🔁 Повторять</span>
           <input type="checkbox" checked={repeat} onChange={toggleRepeat} className="h-5 w-5 accent-blue-600" />
         </label>
       )}
@@ -199,7 +215,7 @@ export function TaskForm({
               variant="filter"
               fullWidth
               value={recurrence.schedule_type}
-              onChange={(value: RecurrenceScheduleType) => setRecurrence(current => ({ ...current, schedule_type: value }))}
+              onChange={setRecurrenceSchedule}
               ariaLabel="Расписание повторения"
               options={[
                 { value: 'daily' as const, label: 'Ежедневно' },
@@ -249,25 +265,6 @@ export function TaskForm({
             </div>
           )}
 
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className={LABEL_CLASS}>Начало *</label>
-              <DateInput
-                min={format(new Date(), 'yyyy-MM-dd')}
-                value={recurrence.starts_on}
-                onChange={value => setRecurrence(current => ({ ...current, starts_on: value }))}
-              />
-            </div>
-            <div>
-              <label className={LABEL_CLASS}>Окончание</label>
-              <DateInput value={recurrence.ends_on ?? ''} onChange={value => setRecurrence(current => ({ ...current, ends_on: value || null }))} />
-            </div>
-          </div>
-          {recurrenceError && <p className="text-xs text-red-500">{recurrenceError}</p>}
-          <p className="text-xs text-gray-400">
-            {occurrenceCount > 0 && <><b>{occurrenceCount}</b> занятий на первые 8 недель. </>}
-            Пропущенные останутся просроченными.
-          </p>
         </div>
       )}
 
