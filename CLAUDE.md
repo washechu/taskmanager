@@ -154,7 +154,8 @@
 │   ├── 028_cancelled_status.sql  # 5-й статус 'cancelled' (Отменено) для tasks + projects
 │   ├── 029_digests_skip_paused_cancelled.sql # дайджесты исключают paused/cancelled из «просрочки»
 │   ├── 030_app_users.sql         # identity-хребет app_users (telegram_id + legacy_assignee мост) — под Mini App / Фазу 2
-│   └── 031_trigger_mini_app_buttons.sql # web_app-кнопки в invite/reply/done/comment уведомлениях
+│   ├── 031_trigger_mini_app_buttons.sql # web_app-кнопки в invite/reply/done/comment уведомлениях
+│   └── 032_telegram_task_deep_links.sql # web_app-кнопки открывают конкретную задачу
 └── public/
     ├── manifest.json             # PWA manifest
     └── icons/                    # 192, 512, apple-touch (180), favicons
@@ -607,6 +608,7 @@ Body: flex-1 overflow-y-auto px-5 pt-4
 - **PR β (готово):** расписание. Миграция 010: таблица `app_settings` для хранения токена бота, расширения `pg_cron`/`pg_net`, SQL-функции `_send_telegram` / `send_morning_digest()` / `send_evening_habits()`, два cron job'а (`tg_morning_digest` 08:00 МСК = 05:00 UTC; `tg_evening_habits` 21:00 МСК = 18:00 UTC). Без Edge Function — SQL вызывает Telegram API напрямую через `pg_net.http_post`.
 - **PR γ (текущий):** события + расширение вечернего дайджеста. Миграция 011: хелпер `_actor()` (через `auth.email()` + `app_settings.nick_email/galya_email` или fallback `current_setting('app.actor')`); BEFORE INSERT триггер `_auto_set_invite` авто-выставляет `invited_by`+`invite_status='pending'` при создании семейной с двумя участниками; AFTER INSERT/UPDATE/INSERT триггеры на `tasks` и `comments` шлют 4 типа уведомлений (предложено, ответ, выполнено партнёром, новый коммент); RPC `respond_to_invite_rpc` для webhook'а (использует `set_config('app.actor', ...)`); UI-блок `InviteBlock` в `TaskModal` (3 кнопки для приглашённого; переключение accepted ↔ tentative; «ждём ответа» для инициатора). Вечерняя SQL-функция переименована `send_evening_habits` → `send_evening_digest` и теперь шлёт также просрочку + сегодняшние задачи.
 - **Mini App-кнопки (м.031):** после появления Telegram-auth возвращены кнопки перехода в событийные уведомления (`invite`, `invite_reply`, `done`, `comment`). Используется `InlineKeyboardButton.web_app`, а не обычный URL: Telegram открывает настроенный Mini App и передаёт подписанный `initData`; неизвестные пользователи всё равно отсекаются allowlist-ом `/api/telegram/auth`. В invite кнопка идёт вторым рядом после ✅🤔❌, в остальных событиях — единственным рядом. Дайджесты не затронуты.
+- **Deep links (м.032):** событийная web_app-кнопка ведёт на `/tasks?open=<uuid>`, поэтому после Telegram-auth сразу открывается нужная задача. Дайджесты остаются точкой входа в «Сегодня».
 
 Безопасность: webhook валидирует `X-Telegram-Bot-Api-Secret-Token` против `TELEGRAM_WEBHOOK_SECRET`. RLS на `telegram_links`/`telegram_log` без политик — доступ только через service_role.
 
