@@ -23,7 +23,7 @@ export function Select({ invalid, className = '', children, ...rest }: SelectPro
   return (
     <select
       {...rest}
-      className={`h-10 rounded-lg border bg-white pl-3 text-sm outline-none transition-colors focus:ring-2 focus:ring-blue-500 dark:bg-gray-900 dark:text-gray-300 ${borderCls} ${className}`}
+      className={`h-10 rounded-lg border bg-white pl-3 text-base outline-none transition-colors focus:ring-2 focus:ring-blue-500 dark:bg-gray-900 dark:text-gray-300 sm:text-sm ${borderCls} ${className}`}
     >
       {children}
     </select>

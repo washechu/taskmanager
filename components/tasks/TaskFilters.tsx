@@ -30,7 +30,7 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
   )
 }
 
-export function TaskFilters({ filters, currentUserAssignee, onChange }: TaskFiltersProps) {
+export function TaskFilters({ filters, onChange }: TaskFiltersProps) {
   const { tags: allTags } = useTags()
 
   const set = <K extends keyof TaskFilterState>(key: K, value: TaskFilterState[K]) =>
@@ -77,25 +77,29 @@ export function TaskFilters({ filters, currentUserAssignee, onChange }: TaskFilt
         </Field>
       )}
 
-      {isAutoScoped && currentUserAssignee && (
-        <span className="text-[11px] italic text-gray-400">
-          Показаны только твои задачи · {ASSIGNEES[currentUserAssignee].label}
-        </span>
-      )}
-
       {allTags.length > 0 && (
-        <div className="flex w-full flex-wrap items-center gap-x-2 gap-y-1.5">
-          <span className={LABEL_CLASS}>Теги</span>
-          {allTags.map(tag => (
-            <TagChip
-              key={tag.id}
-              name={tag.name}
-              color={tag.color}
-              selected={filters.tags.includes(tag.name)}
-              onClick={() => toggleTag(tag.name)}
-            />
-          ))}
-        </div>
+        <details className="w-full group">
+          <summary className="flex w-fit cursor-pointer list-none items-center gap-1.5 rounded-lg px-2 py-1 text-xs text-gray-500 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-800 [&::-webkit-details-marker]:hidden">
+            <span>🏷️ Теги</span>
+            {filters.tags.length > 0 && (
+              <span className="rounded-full bg-blue-100 px-1.5 text-[11px] font-medium text-blue-700 dark:bg-blue-950 dark:text-blue-300">
+                {filters.tags.length}
+              </span>
+            )}
+            <span className="transition-transform group-open:rotate-180">⌄</span>
+          </summary>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {allTags.map(tag => (
+              <TagChip
+                key={tag.id}
+                name={tag.name}
+                color={tag.color}
+                selected={filters.tags.includes(tag.name)}
+                onClick={() => toggleTag(tag.name)}
+              />
+            ))}
+          </div>
+        </details>
       )}
     </div>
   )
