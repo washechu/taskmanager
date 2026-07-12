@@ -16,6 +16,7 @@ const AnalyticsView = dynamic(
 )
 import { TaskModal } from '@/components/tasks/TaskModal'
 import { TaskForm } from '@/components/tasks/TaskForm'
+import { QuickAddTask } from '@/components/tasks/QuickAddTask'
 import { TaskFilters, applyTaskFilters, type TaskFilterState } from '@/components/tasks/TaskFilters'
 import { MobileViewTabs } from '@/components/ui/Navigation'
 import { Fab } from '@/components/ui/Fab'
@@ -107,6 +108,14 @@ function TasksPageInner() {
             ⚠️ Email <b>{currentUser.email}</b> не распознан. Проверь переменные окружения.
           </p>
         )}
+        <div className="mt-4 max-w-2xl">
+          <QuickAddTask
+            assignee={currentUser.assignee}
+            dueDate={null}
+            placeholder="Быстро добавить в беклог…"
+            onCreate={createTask}
+          />
+        </div>
         <div className="mt-4">
           <MobileViewTabs basePath="/tasks" subs={[
             { view: 'kanban',    label: 'Канбан',    icon: '📋' },
