@@ -26,6 +26,7 @@ interface KanbanBoardProps {
   onMove: (id: string, status: Status) => Promise<{ error: unknown }>
   onUpdate: (id: string, updates: Partial<Task>) => Promise<{ error: unknown }>
   onDelete: (id: string) => Promise<{ error: unknown }>
+  onStopRecurrence?: (recurrenceId: string) => Promise<{ error: unknown }>
   onCreate: (task: Omit<Task, 'id' | 'created_at' | 'updated_at' | 'completed_at'>) => Promise<{ data: Task | null; error: unknown }>
   onProjectOpen?: (projectId: string) => void
 }
@@ -39,7 +40,7 @@ const DEFAULT_SORTS: Record<KanbanStatus, PrioritySort> = {
 }
 
 export function KanbanBoard({
-  tasks, projects, currentUser, onMove, onUpdate, onDelete, onCreate, onProjectOpen,
+  tasks, projects, currentUser, onMove, onUpdate, onDelete, onStopRecurrence, onCreate, onProjectOpen,
 }: KanbanBoardProps) {
   const [activeTask, setActiveTask] = useState<Task | null>(null)
   const [selectedTask, setSelectedTask] = useState<Task | null>(null)
@@ -129,6 +130,7 @@ export function KanbanBoard({
             return result
           }}
           onDelete={onDelete}
+          onStopRecurrence={onStopRecurrence}
           onClose={() => setSelectedTask(null)}
           onProjectOpen={onProjectOpen}
         />

@@ -156,7 +156,8 @@
 │   ├── 029_digests_skip_paused_cancelled.sql # дайджесты исключают paused/cancelled из «просрочки»
 │   ├── 030_app_users.sql         # identity-хребет app_users (telegram_id + legacy_assignee мост) — под Mini App / Фазу 2
 │   ├── 031_trigger_mini_app_buttons.sql # web_app-кнопки в invite/reply/done/comment уведомлениях
-│   └── 032_telegram_task_deep_links.sql # web_app-кнопки открывают конкретную задачу
+│   ├── 032_telegram_task_deep_links.sql # web_app-кнопки открывают конкретную задачу
+│   └── 033_task_recurrences.sql # серии личных задач + горизонт 8 недель + cron
 └── public/
     ├── manifest.json             # PWA manifest
     └── icons/                    # 192, 512, apple-touch (180), favicons
@@ -612,6 +613,14 @@ Body: flex-1 overflow-y-auto px-5 pt-4
 - **Deep links (м.032):** событийная web_app-кнопка ведёт на `/tasks?open=<uuid>`, поэтому после Telegram-auth сразу открывается нужная задача. Дайджесты остаются точкой входа в «Сегодня».
 
 Безопасность: webhook валидирует `X-Telegram-Bot-Api-Secret-Token` против `TELEGRAM_WEBHOOK_SECRET`. RLS на `telegram_links`/`telegram_log` без политик — доступ только через service_role.
+
+### Регулярные задачи (м.033)
+
+- Первая версия — только личные серии. Семейные повторы отложены, чтобы не создавать массовые invite-пуши.
+- `task_recurrences` хранит шаблон и расписание `daily / weekdays / monthdays`. Каждое занятие — обычная `tasks` row с `recurrence_id + occurrence_date`.
+- Unique index на `(recurrence_id, occurrence_date)` делает генерацию идемпотентной. `create_task_recurrence()` создаёт первые 8 недель; `task_recurrence_horizon` ежедневно дополняет горизонт.
+- Пропущенные занятия остаются `todo` и становятся просроченными. «Пропустить» меняет только этот экземпляр на `cancelled`.
+- `stop_task_recurrence()` выключает серию и отменяет будущие активные занятия; сегодняшнее и история не меняются.
 
 ### Статус «Отменено» и его поведение (м.028 / м.029)
 

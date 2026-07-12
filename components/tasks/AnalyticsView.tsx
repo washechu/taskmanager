@@ -63,7 +63,9 @@ export function AnalyticsView({ tasks, onTaskOpen }: AnalyticsViewProps) {
   /* ── Slices for KPI + drill-down ──────────────────────── */
   const tasksInPeriod = useMemo(() =>
     analyticsTasks.filter(t => {
-      const created = parseISO(t.created_at)
+      // У материализованного занятия «создание» в продуктовом смысле
+      // происходит в дату занятия, а не в момент генерации 8-недельного горизонта.
+      const created = parseISO(t.recurrence_id && t.occurrence_date ? t.occurrence_date : t.created_at)
       return created >= rangeStart && created <= rangeEnd
     }),
     [analyticsTasks, rangeStart, rangeEnd]
@@ -141,7 +143,7 @@ export function AnalyticsView({ tasks, onTaskOpen }: AnalyticsViewProps) {
         todo: 0, in_progress: 0, done: 0, paused: 0, cancelled: 0,
       }
       for (const t of analyticsTasks) {
-        const created = parseISO(t.created_at)
+        const created = parseISO(t.recurrence_id && t.occurrence_date ? t.occurrence_date : t.created_at)
         if (created >= bucketStart && created < bucketEnd) counts[t.status]++
       }
       return { label: format(bucketStart, labelFmt, { locale: ru }), ...counts }

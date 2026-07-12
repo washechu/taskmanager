@@ -21,13 +21,17 @@ interface TaskModalProps {
   currentUser: Assignee
   onUpdate: (id: string, updates: Partial<Task>) => Promise<{ error: unknown }>
   onDelete: (id: string) => Promise<{ error: unknown }>
+  onStopRecurrence?: (recurrenceId: string) => Promise<{ error: unknown }>
   onClose: () => void
   onProjectOpen?: (projectId: string) => void
 }
 
-export function TaskModal({ task, projects, currentUser, onUpdate, onDelete, onClose, onProjectOpen }: TaskModalProps) {
+export function TaskModal({
+  task, projects, currentUser, onUpdate, onDelete, onStopRecurrence, onClose, onProjectOpen,
+}: TaskModalProps) {
   const [editing, setEditing] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const [confirmStop, setConfirmStop] = useState(false)
   const { tags: allTags } = useTags()
 
   const handleUpdate = async (data: Omit<Task, 'id' | 'created_at' | 'updated_at' | 'completed_at'>) => {
@@ -40,6 +44,12 @@ export function TaskModal({ task, projects, currentUser, onUpdate, onDelete, onC
     onClose()
   }
 
+  const handleStopRecurrence = async () => {
+    if (!task.recurrence_id || !onStopRecurrence) return
+    await onStopRecurrence(task.recurrence_id)
+    onClose()
+  }
+
   return (
     <Modal
       onClose={onClose}
@@ -47,7 +57,9 @@ export function TaskModal({ task, projects, currentUser, onUpdate, onDelete, onC
       headerActions={!editing && (
         <>
           <IconButton size="sm" onClick={() => setEditing(true)} title="Редактировать" aria-label="Редактировать">✏️</IconButton>
-          <IconButton size="sm" tone="danger" onClick={() => setConfirmDelete(true)} title="Удалить" aria-label="Удалить">🗑️</IconButton>
+          {!task.recurrence_id && (
+            <IconButton size="sm" tone="danger" onClick={() => setConfirmDelete(true)} title="Удалить" aria-label="Удалить">🗑️</IconButton>
+          )}
         </>
       )}
     >
@@ -74,7 +86,33 @@ export function TaskModal({ task, projects, currentUser, onUpdate, onDelete, onC
                 <span className="rounded-full bg-gray-100 px-2.5 py-0.5 text-xs text-gray-600 dark:bg-gray-800 dark:text-gray-300">
                   {CATEGORIES[task.category].label}
                 </span>
+                {task.recurrence_id && (
+                  <span className="rounded-full bg-blue-50 px-2.5 py-0.5 text-xs text-blue-700 dark:bg-blue-950 dark:text-blue-300">
+                    🔁 Регулярное
+                  </span>
+                )}
               </div>
+
+              {task.recurrence_id && task.status !== 'done' && task.status !== 'cancelled' && (
+                <div className="flex flex-wrap gap-4">
+                  <button
+                    type="button"
+                    onClick={() => onUpdate(task.id, { status: 'cancelled' })}
+                    className="text-sm text-gray-500 underline decoration-dotted underline-offset-4 hover:text-gray-900 dark:hover:text-gray-100"
+                  >
+                    Пропустить это занятие
+                  </button>
+                  {onStopRecurrence && (
+                    <button
+                      type="button"
+                      onClick={() => setConfirmStop(true)}
+                      className="text-sm text-red-500 underline decoration-dotted underline-offset-4 hover:text-red-700"
+                    >
+                      Остановить серию
+                    </button>
+                  )}
+                </div>
+              )}
 
               {task.description && (
                 <p className="whitespace-pre-wrap text-sm text-gray-600 dark:text-gray-300">{task.description}</p>
@@ -143,6 +181,14 @@ export function TaskModal({ task, projects, currentUser, onUpdate, onDelete, onC
         message="Задача будет удалена безвозвратно вместе со всеми комментариями."
         onConfirm={handleDelete}
         onCancel={() => setConfirmDelete(false)}
+      />
+      <ConfirmModal
+        open={confirmStop}
+        title="Остановить серию?"
+        message="Сегодняшнее и прошлые занятия останутся. Будущие будут отменены."
+        confirmLabel="Остановить"
+        onConfirm={handleStopRecurrence}
+        onCancel={() => setConfirmStop(false)}
       />
     </Modal>
   )

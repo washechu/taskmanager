@@ -18,7 +18,7 @@ import { EmptyState } from '@/components/ui/EmptyState'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { dueStatus, dueIcon } from '@/lib/dueStatus'
 import { formatRelativeDate } from '@/lib/dates'
-import { isHabitScheduledOn, type Task, type Habit, type Project } from '@/lib/types'
+import { isHabitScheduledOn, type Task, type Habit, type Project, type RecurrenceInput } from '@/lib/types'
 
 const PRIORITY_RANK = { high: 0, medium: 1, low: 2 } as const
 
@@ -35,7 +35,10 @@ const HABIT_BG: Record<string, string> = {
 
 export default function TodayPage() {
   const router = useRouter()
-  const { tasks, loading: tasksLoading, createTask, updateTask, deleteTask } = useTasks()
+  const {
+    tasks, loading: tasksLoading, createTask, createRecurringTask,
+    stopRecurringTask, updateTask, deleteTask,
+  } = useTasks()
   const { projects } = useProjects()
   const { habits, logs, loading: habitsLoading, toggleLog } = useHabits()
   const currentUser = useCurrentUser()
@@ -242,6 +245,7 @@ export default function TodayPage() {
             return result
           }}
           onDelete={deleteTask}
+          onStopRecurrence={stopRecurringTask}
           onClose={() => setSelectedTask(null)}
           onProjectOpen={navigateToProject}
         />
@@ -253,8 +257,13 @@ export default function TodayPage() {
             initial={{ due_date: todayIso }}
             projects={projects}
             defaultAssignee={currentUser.assignee}
-            onSubmit={async (data) => {
-              await createTask(data)
+            allowRecurrence={!!currentUser.assignee}
+            onSubmit={async (data, recurrence?: RecurrenceInput) => {
+              if (recurrence && currentUser.assignee) {
+                await createRecurringTask(data, recurrence, currentUser.assignee)
+              } else {
+                await createTask(data)
+              }
               setCreating(false)
             }}
             onCancel={() => setCreating(false)}
