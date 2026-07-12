@@ -25,7 +25,9 @@ import { KanbanSkeleton } from '@/components/ui/KanbanSkeleton'
 import { useTasks } from '@/lib/hooks/useTasks'
 import { useProjects } from '@/lib/hooks/useProjects'
 import { useCurrentUser } from '@/lib/hooks/useCurrentUser'
-import type { Task, Status } from '@/lib/types'
+import { isFutureRecurringTask } from '@/lib/recurrence'
+import { format } from 'date-fns'
+import type { RecurrenceInput, Task, Status } from '@/lib/types'
 
 const DEFAULT_FILTERS: TaskFilterState = {
   category: 'all',
@@ -40,7 +42,9 @@ function TasksPageInner() {
   const openTaskId = searchParams.get('open')
   const createForProjectId = searchParams.get('create')
 
-  const { tasks, loading, createTask, updateTask, deleteTask } = useTasks()
+  const {
+    tasks, loading, createTask, createRecurringTask, stopRecurringTask, updateTask, deleteTask,
+  } = useTasks()
   const { projects } = useProjects()
   const currentUser = useCurrentUser()
   // Audit-комментарии пишет DB-триггер trg_audit_task_changes (м.027) —
@@ -85,12 +89,20 @@ function TasksPageInner() {
     return updateTask(id, { status })
   }
 
-  const handleCreate = async (data: Omit<Task, 'id' | 'created_at' | 'updated_at' | 'completed_at'>) => {
-    await createTask(data)
+  const handleCreate = async (
+    data: Omit<Task, 'id' | 'created_at' | 'updated_at' | 'completed_at'>,
+    recurrence?: RecurrenceInput,
+  ) => {
+    if (recurrence && currentUser.assignee) {
+      await createRecurringTask(data, recurrence, currentUser.assignee)
+    } else {
+      await createTask(data)
+    }
     setCreating(null)
   }
 
   const filteredTasks = applyTaskFilters(tasks, filters, currentUser.assignee)
+  const actionableTasks = filteredTasks.filter(task => !isFutureRecurringTask(task, format(new Date(), 'yyyy-MM-dd')))
   const hasFilters = filters.assignee !== 'all' || filters.tags.length > 0
 
   return (
@@ -149,12 +161,13 @@ function TasksPageInner() {
           </div>
         ) : view === 'kanban' ? (
           <KanbanBoard
-            tasks={filteredTasks}
+            tasks={actionableTasks}
             projects={projects}
             currentUser={currentUser.assignee ?? 'nick'}
             onMove={handleMove}
             onUpdate={updateTask}
             onDelete={deleteTask}
+            onStopRecurrence={stopRecurringTask}
             onCreate={createTask}
             onProjectOpen={navigateToProject}
           />
@@ -173,7 +186,7 @@ function TasksPageInner() {
           />
         ) : (
           <AnalyticsView
-            tasks={filteredTasks}
+            tasks={actionableTasks}
             projects={projects}
             onTaskOpen={setSelectedTask}
           />
@@ -193,6 +206,7 @@ function TasksPageInner() {
             return result
           }}
           onDelete={deleteTask}
+          onStopRecurrence={stopRecurringTask}
           onClose={closeTaskModal}
           onProjectOpen={navigateToProject}
         />
@@ -204,6 +218,7 @@ function TasksPageInner() {
             initial={{ project_id: creating.projectId ?? null }}
             projects={projects}
             defaultAssignee={currentUser.assignee}
+            allowRecurrence={!!currentUser.assignee}
             onSubmit={handleCreate}
             onCancel={() => setCreating(null)}
             submitLabel="Создать"

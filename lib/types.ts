@@ -2,6 +2,15 @@ export type Status = 'todo' | 'in_progress' | 'done' | 'paused' | 'cancelled'
 export type Priority = 'high' | 'medium' | 'low'
 export type Category = 'personal' | 'family'
 export type Assignee = 'nick' | 'galya'
+export type RecurrenceScheduleType = 'daily' | 'weekdays' | 'monthdays'
+
+export interface RecurrenceInput {
+  schedule_type: RecurrenceScheduleType
+  weekdays: number[]
+  monthdays: number[]
+  starts_on: string
+  ends_on: string | null
+}
 
 export interface Task {
   id: string
@@ -20,6 +29,9 @@ export interface Task {
   invited_by: Assignee | null
   /** Статус ответа на предложение. м.009 */
   invite_status: 'none' | 'pending' | 'accepted' | 'tentative' | 'declined'
+  /** Серия и исходная дата регулярного занятия. м.033 */
+  recurrence_id?: string | null
+  occurrence_date?: string | null
   /** Когда задача была первый раз закрыта (status='done'). Выставляется
    *  DB-триггером, не перезаписывается при повторных переходах. м.026 */
   completed_at: string | null
@@ -85,7 +97,7 @@ export interface Tag {
 // - daily      — каждый день; weekdays/monthdays игнорируются
 // - weekdays   — по конкретным дням недели (ISO 1=Пн … 7=Вс)
 // - monthdays  — по конкретным дням месяца (1..31)
-export type HabitScheduleType = 'daily' | 'weekdays' | 'monthdays'
+export type HabitScheduleType = RecurrenceScheduleType
 
 // Регулярные задачи / привычки.
 export interface Habit {

@@ -5,6 +5,8 @@ import { CSS } from '@dnd-kit/utilities'
 import { CATEGORIES, ASSIGNEES, type Project } from '@/lib/types'
 import type { Task } from '@/lib/types'
 import { formatRelativeDate } from '@/lib/dates'
+import { format } from 'date-fns'
+import { isFutureRecurringTask } from '@/lib/recurrence'
 
 interface ProjectCardProps {
   project: Project
@@ -23,7 +25,8 @@ export function ProjectCard({ project, tasks, onOpen }: ProjectCardProps) {
     opacity: isDragging ? 0.5 : 1,
   }
 
-  const projectTasks = tasks.filter(t => t.project_id === project.id)
+  const todayIso = format(new Date(), 'yyyy-MM-dd')
+  const projectTasks = tasks.filter(t => t.project_id === project.id && !isFutureRecurringTask(t, todayIso))
   const doneTasks = projectTasks.filter(t => t.status === 'done').length
   const isOverdue = project.due_date && new Date(project.due_date) < new Date() && project.status !== 'done'
 
