@@ -8,19 +8,17 @@ import { useTasks } from '@/lib/hooks/useTasks'
 import { useProjects } from '@/lib/hooks/useProjects'
 import { useHabits } from '@/lib/hooks/useHabits'
 import { useCurrentUser } from '@/lib/hooks/useCurrentUser'
+import { TagsProvider } from '@/lib/contexts/TagsContext'
 import { TaskModal } from '@/components/tasks/TaskModal'
 import { TaskForm } from '@/components/tasks/TaskForm'
 import { QuickAddTask } from '@/components/tasks/QuickAddTask'
 import { Fab } from '@/components/ui/Fab'
 import { Modal } from '@/components/ui/Modal'
-import { PriorityBadge } from '@/components/ui/PriorityBadge'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { dueStatus, dueIcon } from '@/lib/dueStatus'
 import { formatRelativeDate } from '@/lib/dates'
-import { isHabitScheduledOn, type Task, type Habit, type Project, type RecurrenceInput } from '@/lib/types'
-
-const PRIORITY_RANK = { high: 0, medium: 1, low: 2 } as const
+import { isHabitScheduledOn, type Task, type Habit, type Project } from '@/lib/types'
 
 const HABIT_BG: Record<string, string> = {
   gray:   'bg-gray-500',
@@ -36,8 +34,8 @@ const HABIT_BG: Record<string, string> = {
 export default function TodayPage() {
   const router = useRouter()
   const {
-    tasks, loading: tasksLoading, createTask, createRecurringTask,
-    stopRecurringTask, updateTask, deleteTask,
+    tasks, loading: tasksLoading, createTask,
+    stopRecurringTask, makeTaskRecurring, updateTask, deleteTask,
   } = useTasks()
   const { projects } = useProjects()
   const { habits, logs, loading: habitsLoading, toggleLog } = useHabits()
@@ -52,7 +50,7 @@ export default function TodayPage() {
 
   // Auto-scope: задачи где я (или loose-personal без ответственного).
   const mine = useMemo(() => (t: Task) => {
-    if (t.assignees.length === 0) return t.category === 'personal'
+    if (t.assignees.length === 0) return t.category !== 'family'
     return !!currentUser.assignee && t.assignees.includes(currentUser.assignee)
   }, [currentUser.assignee])
 
@@ -76,7 +74,7 @@ export default function TodayPage() {
         && t.status !== 'done' && t.status !== 'paused' && t.status !== 'cancelled'
         && mine(t),
       )
-      .sort((a, b) => PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority])
+      .sort((a, b) => a.created_at.localeCompare(b.created_at))
   }, [tasks, todayIso, mine])
 
   // Приглашения, ожидающие моего ответа (я приглашённый, статус pending).
@@ -235,41 +233,40 @@ export default function TodayPage() {
       <Fab label="Задача" onClick={() => setCreating(true)} />
 
       {selectedTask && (
-        <TaskModal
-          task={selectedTask}
-          projects={projects}
-          currentUser={currentUser.assignee ?? 'nick'}
-          onUpdate={async (id, updates) => {
-            const result = await updateTask(id, updates)
-            setSelectedTask(prev => prev ? { ...prev, ...updates } : null)
-            return result
-          }}
-          onDelete={deleteTask}
-          onStopRecurrence={stopRecurringTask}
-          onClose={() => setSelectedTask(null)}
-          onProjectOpen={navigateToProject}
-        />
+        <TagsProvider>
+          <TaskModal
+            task={selectedTask}
+            projects={projects}
+            currentUser={currentUser.assignee ?? 'nick'}
+            onUpdate={async (id, updates) => {
+              const result = await updateTask(id, updates)
+              setSelectedTask(prev => prev ? { ...prev, ...updates } : null)
+              return result
+            }}
+            onDelete={deleteTask}
+            onStopRecurrence={stopRecurringTask}
+            onMakeRecurring={makeTaskRecurring}
+            onClose={() => setSelectedTask(null)}
+            onProjectOpen={navigateToProject}
+          />
+        </TagsProvider>
       )}
 
       {creating && (
-        <Modal onClose={() => setCreating(false)} title="Новая задача">
-          <TaskForm
-            initial={{ due_date: todayIso }}
-            projects={projects}
-            defaultAssignee={currentUser.assignee}
-            allowRecurrence={!!currentUser.assignee}
-            onSubmit={async (data, recurrence?: RecurrenceInput) => {
-              if (recurrence && currentUser.assignee) {
-                await createRecurringTask(data, recurrence, currentUser.assignee)
-              } else {
-                await createTask(data)
-              }
-              setCreating(false)
-            }}
-            onCancel={() => setCreating(false)}
-            submitLabel="Создать"
-          />
-        </Modal>
+        <TagsProvider>
+          <Modal onClose={() => setCreating(false)} title="Новая задача">
+            <TaskForm
+              initial={{ due_date: todayIso }}
+              defaultAssignee={currentUser.assignee}
+              onSubmit={async data => {
+                await createTask({ ...data, status: 'todo', priority: 'medium' })
+                setCreating(false)
+              }}
+              onCancel={() => setCreating(false)}
+              submitLabel="Создать"
+            />
+          </Modal>
+        </TagsProvider>
       )}
 
       {/* Undo-тост на 5 секунд после завершения задачи через чекбокс */}
@@ -376,7 +373,6 @@ function TaskRow({ task, project, onOpen, onComplete }: {
         </div>
       </button>
       <div className="flex-shrink-0">
-        <PriorityBadge priority={task.priority} />
       </div>
     </div>
   )

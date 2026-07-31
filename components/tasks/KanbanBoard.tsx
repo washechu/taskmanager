@@ -16,7 +16,7 @@ import { TaskCard } from './TaskCard'
 import { TaskModal } from './TaskModal'
 import { TaskForm } from './TaskForm'
 import { Modal } from '@/components/ui/Modal'
-import { KANBAN_STATUSES, type Task, type Status, type KanbanStatus, type Assignee } from '@/lib/types'
+import { KANBAN_STATUSES, type Task, type Status, type Assignee, type RecurrenceInput } from '@/lib/types'
 import type { Project } from '@/lib/types'
 
 interface KanbanBoardProps {
@@ -27,32 +27,17 @@ interface KanbanBoardProps {
   onUpdate: (id: string, updates: Partial<Task>) => Promise<{ error: unknown }>
   onDelete: (id: string) => Promise<{ error: unknown }>
   onStopRecurrence?: (recurrenceId: string) => Promise<{ error: unknown }>
+  onMakeRecurring?: (taskId: string, recurrence: RecurrenceInput) => Promise<{ error: unknown }>
   onCreate: (task: Omit<Task, 'id' | 'created_at' | 'updated_at' | 'completed_at'>) => Promise<{ data: Task | null; error: unknown }>
   onProjectOpen?: (projectId: string) => void
 }
 
-type PrioritySort = 'none' | 'desc' | 'asc'
-
-// Сорты per-column храним только для тех колонок, что реально на доске
-// (см. KANBAN_STATUSES в lib/types). cancelled колонки нет — sort не нужен.
-const DEFAULT_SORTS: Record<KanbanStatus, PrioritySort> = {
-  todo: 'none', in_progress: 'none', done: 'none', paused: 'none',
-}
-
 export function KanbanBoard({
-  tasks, projects, currentUser, onMove, onUpdate, onDelete, onStopRecurrence, onCreate, onProjectOpen,
+  tasks, projects, currentUser, onMove, onUpdate, onDelete, onStopRecurrence, onMakeRecurring, onCreate, onProjectOpen,
 }: KanbanBoardProps) {
   const [activeTask, setActiveTask] = useState<Task | null>(null)
   const [selectedTask, setSelectedTask] = useState<Task | null>(null)
-  const [creatingStatus, setCreatingStatus] = useState<Status | null>(null)
-  const [prioritySorts, setPrioritySorts] = useState<Record<KanbanStatus, PrioritySort>>(DEFAULT_SORTS)
-
-  const cyclePrioritySort = (status: KanbanStatus) => {
-    setPrioritySorts(cur => ({
-      ...cur,
-      [status]: cur[status] === 'none' ? 'desc' : cur[status] === 'desc' ? 'asc' : 'none',
-    }))
-  }
+  const [creating, setCreating] = useState(false)
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
@@ -82,8 +67,8 @@ export function KanbanBoard({
   }
 
   const handleCreate = async (data: Omit<Task, 'id' | 'created_at' | 'updated_at' | 'completed_at'>) => {
-    await onCreate(data)
-    setCreatingStatus(null)
+    await onCreate({ ...data, status: 'todo', priority: 'medium' })
+    setCreating(false)
   }
 
   return (
@@ -96,11 +81,9 @@ export function KanbanBoard({
               status={status}
               tasks={tasks.filter(t => t.status === status)}
               projects={projects}
-              prioritySort={prioritySorts[status]}
-              onTogglePrioritySort={() => cyclePrioritySort(status)}
               onTaskOpen={task => setSelectedTask(task)}
               onProjectOpen={(id) => onProjectOpen?.(id)}
-              onAddTask={s => setCreatingStatus(s)}
+              onAddTask={() => setCreating(true)}
             />
           ))}
         </div>
@@ -131,20 +114,19 @@ export function KanbanBoard({
           }}
           onDelete={onDelete}
           onStopRecurrence={onStopRecurrence}
+          onMakeRecurring={onMakeRecurring}
           onClose={() => setSelectedTask(null)}
           onProjectOpen={onProjectOpen}
         />
       )}
 
       {/* Create task sheet */}
-      {creatingStatus && (
-        <Modal onClose={() => setCreatingStatus(null)} title="Новая задача">
+      {creating && (
+        <Modal onClose={() => setCreating(false)} title="Новая задача">
           <TaskForm
-            initial={{ status: creatingStatus }}
-            projects={projects}
             defaultAssignee={currentUser}
             onSubmit={handleCreate}
-            onCancel={() => setCreatingStatus(null)}
+            onCancel={() => setCreating(false)}
             submitLabel="Создать"
           />
         </Modal>

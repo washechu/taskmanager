@@ -24,9 +24,10 @@ import { KanbanSkeleton } from '@/components/ui/KanbanSkeleton'
 import { useTasks } from '@/lib/hooks/useTasks'
 import { useProjects } from '@/lib/hooks/useProjects'
 import { useCurrentUser } from '@/lib/hooks/useCurrentUser'
+import { TagsProvider } from '@/lib/contexts/TagsContext'
 import { isFutureRecurringTask } from '@/lib/recurrence'
 import { format } from 'date-fns'
-import type { RecurrenceInput, Task, Status } from '@/lib/types'
+import type { Task, Status } from '@/lib/types'
 
 const DEFAULT_FILTERS: TaskFilterState = {
   category: 'all',
@@ -42,7 +43,7 @@ function TasksPageInner() {
   const createForProjectId = searchParams.get('create')
 
   const {
-    tasks, loading, createTask, createRecurringTask, stopRecurringTask, updateTask, deleteTask,
+    tasks, loading, createTask, stopRecurringTask, makeTaskRecurring, updateTask, deleteTask,
   } = useTasks()
   const { projects } = useProjects()
   const currentUser = useCurrentUser()
@@ -90,13 +91,8 @@ function TasksPageInner() {
 
   const handleCreate = async (
     data: Omit<Task, 'id' | 'created_at' | 'updated_at' | 'completed_at'>,
-    recurrence?: RecurrenceInput,
   ) => {
-    if (recurrence && currentUser.assignee) {
-      await createRecurringTask(data, recurrence, currentUser.assignee)
-    } else {
-      await createTask(data)
-    }
+    await createTask({ ...data, status: 'todo', priority: 'medium' })
     setCreating(null)
   }
 
@@ -111,7 +107,7 @@ function TasksPageInner() {
         <div>
           <h1 className="text-xl font-bold text-gray-900 dark:text-white">Задачи</h1>
           <p className="mt-1 text-xs text-gray-400 dark:text-gray-500">
-            Конкретные дела с дедлайном. Объединяются в проекты.
+            Разовые дела и планы. Без даты остаются в беклоге.
           </p>
         </div>
         {!currentUser.loading && !currentUser.assignee && (
@@ -159,6 +155,7 @@ function TasksPageInner() {
             onUpdate={updateTask}
             onDelete={deleteTask}
             onStopRecurrence={stopRecurringTask}
+            onMakeRecurring={makeTaskRecurring}
             onCreate={createTask}
             onProjectOpen={navigateToProject}
           />
@@ -198,6 +195,7 @@ function TasksPageInner() {
           }}
           onDelete={deleteTask}
           onStopRecurrence={stopRecurringTask}
+          onMakeRecurring={makeTaskRecurring}
           onClose={closeTaskModal}
           onProjectOpen={navigateToProject}
         />
@@ -206,10 +204,12 @@ function TasksPageInner() {
       {creating && (
         <Modal onClose={() => setCreating(null)} title="Новая задача">
           <TaskForm
-            initial={{ project_id: creating.projectId ?? null }}
-            projects={projects}
+            initial={{
+              project_id: creating.projectId ?? null,
+              category: projects.find(project => project.id === creating.projectId)?.category,
+              assignees: projects.find(project => project.id === creating.projectId)?.assignees,
+            }}
             defaultAssignee={currentUser.assignee}
-            allowRecurrence={!!currentUser.assignee}
             onSubmit={handleCreate}
             onCancel={() => setCreating(null)}
             submitLabel="Создать"
@@ -222,8 +222,10 @@ function TasksPageInner() {
 
 export default function TasksPage() {
   return (
-    <Suspense fallback={<div className="p-8 text-sm text-gray-400">Загрузка...</div>}>
-      <TasksPageInner />
-    </Suspense>
+    <TagsProvider>
+      <Suspense fallback={<div className="p-8 text-sm text-gray-400">Загрузка...</div>}>
+        <TasksPageInner />
+      </Suspense>
+    </TagsProvider>
   )
 }

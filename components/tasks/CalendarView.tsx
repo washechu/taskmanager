@@ -8,7 +8,6 @@ import {
 } from 'date-fns'
 import { ru } from 'date-fns/locale'
 import { formatShortDate } from '@/lib/dates'
-import { PriorityBadge } from '@/components/ui/PriorityBadge'
 import { SegmentedControl } from '@/components/ui/SegmentedControl'
 import { IconButton } from '@/components/ui/IconButton'
 import { Button } from '@/components/ui/Button'
@@ -16,14 +15,6 @@ import { Modal } from '@/components/ui/Modal'
 import type { Task, Project } from '@/lib/types'
 
 type Slice = 'today' | 'week' | 'month'
-
-// Цвет точки-индикатора задачи в мобильной ячейке месяца.
-const PRIORITY_DOT: Record<string, string> = {
-  high:   'bg-red-500',
-  medium: 'bg-amber-500',
-  low:    'bg-green-500',
-}
-const PRIORITY_RANK: Record<string, number> = { high: 0, medium: 1, low: 2 }
 
 const SLICE_OPTIONS = [
   { value: 'today' as const, label: 'Сегодня' },
@@ -79,25 +70,26 @@ export function CalendarView({ tasks, projects, onTaskOpen }: CalendarViewProps)
                         format(anchor, 'LLLL yyyy', { locale: ru })
 
   return (
-    <div className="flex h-full flex-col gap-3">
+    <div className="flex h-full min-h-0 flex-col gap-3">
       {/* Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-col gap-2 md:flex-row md:flex-wrap md:items-center md:justify-between md:gap-3">
         <SegmentedControl
           variant="view"
           value={slice}
           onChange={setSlice}
           ariaLabel="Срез календаря"
+          className="w-full md:w-auto"
           options={SLICE_OPTIONS}
         />
-        <div className="flex items-center gap-1">
+        <div className="flex min-w-0 items-center justify-between gap-1 md:justify-start">
           <IconButton onClick={goPrev} aria-label="Назад">←</IconButton>
-          <h2 className="px-3 text-sm font-semibold text-gray-900 dark:text-white">{title}</h2>
+          <h2 className="min-w-0 flex-1 truncate px-2 text-center text-sm font-semibold text-gray-900 dark:text-white md:flex-none md:px-3">{title}</h2>
           <IconButton onClick={goNext} aria-label="Вперёд">→</IconButton>
           <Button variant="secondary" onClick={goToday} className="ml-1">Сегодня</Button>
         </div>
       </div>
 
-      <div className="flex flex-1 flex-col gap-3 overflow-hidden lg:flex-row">
+      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden lg:flex-row">
         {/* Main area */}
         <div className="flex flex-1 flex-col overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
           {slice === 'today' && <TodayView anchor={anchor} tasksByDate={tasksByDate} tasks={tasks} onTaskOpen={onTaskOpen} />}
@@ -107,7 +99,7 @@ export function CalendarView({ tasks, projects, onTaskOpen }: CalendarViewProps)
 
         {/* Sidebar with undated tasks */}
         {undatedTasks.length > 0 && (
-          <div className="flex max-h-64 w-full flex-col overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900 lg:max-h-none lg:w-64">
+          <div className="hidden max-h-64 w-full flex-col overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900 lg:flex lg:max-h-none lg:w-64">
             <div className="border-b border-gray-100 px-3 py-2.5 text-sm font-semibold text-gray-900 dark:border-gray-800 dark:text-white">
               Без даты ({undatedTasks.length})
             </div>
@@ -120,7 +112,6 @@ export function CalendarView({ tasks, projects, onTaskOpen }: CalendarViewProps)
                 >
                   <div className="truncate font-medium text-gray-900 dark:text-gray-100">{t.title}</div>
                   <div className="mt-1 flex flex-wrap items-center gap-1">
-                    <PriorityBadge priority={t.priority} />
                     {t.project_id && (
                       <span className="truncate text-xs text-gray-400">
                         {projects.find(p => p.id === t.project_id)?.title}
@@ -155,18 +146,17 @@ function DaySheet({ day, tasks, projects, onTaskOpen, onClose }: {
   onTaskOpen: (task: Task) => void
   onClose: () => void
 }) {
-  const sorted = [...tasks].sort((a, b) => PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority])
   return (
     <Modal
       onClose={onClose}
       size="md"
       title={<span className="capitalize">{format(day, 'EEEE, d MMMM', { locale: ru })}</span>}
     >
-      {sorted.length === 0 ? (
+      {tasks.length === 0 ? (
         <p className="text-sm text-gray-400">Задач на этот день нет</p>
       ) : (
         <div className="space-y-1.5">
-          {sorted.map(t => (
+          {tasks.map(t => (
             <button
               key={t.id}
               onClick={() => { onClose(); onTaskOpen(t) }}
@@ -179,7 +169,6 @@ function DaySheet({ day, tasks, projects, onTaskOpen, onClose }: {
                 <span className={`flex-1 truncate text-sm font-medium ${t.status === 'done' ? 'text-gray-400 line-through' : 'text-gray-900 dark:text-gray-100'}`}>
                   {t.title}
                 </span>
-                <PriorityBadge priority={t.priority} />
               </div>
               {t.project_id && (
                 <div className="mt-1 pl-6 text-xs text-gray-400">
@@ -224,7 +213,7 @@ function MonthView({ anchor, tasksByDate, onTaskOpen, onDayOpen }: {
   )
 }
 
-/* ── Week view (7 columns, taller) ──────────────── */
+/* На мобильном неделя — вертикальная повестка; семь колонок остаются только на desktop. */
 function WeekView({ anchor, tasksByDate, onTaskOpen }: {
   anchor: Date
   tasksByDate: Map<string, Task[]>
@@ -237,38 +226,62 @@ function WeekView({ anchor, tasksByDate, onTaskOpen }: {
   }, [anchor])
 
   return (
-    <div className="grid flex-1 grid-cols-7 divide-x divide-gray-100 overflow-y-auto dark:divide-gray-800">
-      {days.map(day => (
-        <div key={day.toISOString()} className="flex min-h-0 flex-col">
-          <div className={`border-b border-gray-100 px-2 py-1.5 text-center dark:border-gray-800 ${
-            isToday(day) ? 'bg-blue-50 dark:bg-blue-950/30' : ''
-          }`}>
-            <div className="text-xs text-gray-400">{format(day, 'EEE', { locale: ru })}</div>
-            <div className={`text-sm font-semibold ${isToday(day) ? 'text-blue-600 dark:text-blue-400' : 'text-gray-600 dark:text-gray-300'}`}>
-              {format(day, 'd')}
+    <>
+      <div className="flex-1 space-y-4 overflow-y-auto p-3 md:hidden">
+        {days.map(day => {
+          const dayTasks = tasksByDate.get(format(day, 'yyyy-MM-dd')) ?? []
+          return (
+            <section key={day.toISOString()}>
+              <h3 className={`mb-1.5 text-sm font-semibold capitalize ${
+                isToday(day) ? 'text-blue-600 dark:text-blue-400' : 'text-gray-700 dark:text-gray-200'
+              }`}>
+                {format(day, 'EEEE, d MMMM', { locale: ru })}
+              </h3>
+              {dayTasks.length === 0 ? (
+                <p className="text-sm text-gray-400">Нет задач</p>
+              ) : (
+                <div className="space-y-1.5">
+                  {dayTasks.map(task => (
+                    <AgendaItem key={task.id} task={task} onOpen={onTaskOpen} />
+                  ))}
+                </div>
+              )}
+            </section>
+          )
+        })}
+      </div>
+
+      <div className="hidden flex-1 grid-cols-7 divide-x divide-gray-100 overflow-y-auto dark:divide-gray-800 md:grid">
+        {days.map(day => (
+          <div key={day.toISOString()} className="flex min-h-0 flex-col">
+            <div className={`border-b border-gray-100 px-2 py-1.5 text-center dark:border-gray-800 ${
+              isToday(day) ? 'bg-blue-50 dark:bg-blue-950/30' : ''
+            }`}>
+              <div className="text-xs text-gray-400">{format(day, 'EEE', { locale: ru })}</div>
+              <div className={`text-sm font-semibold ${isToday(day) ? 'text-blue-600 dark:text-blue-400' : 'text-gray-600 dark:text-gray-300'}`}>
+                {format(day, 'd')}
+              </div>
+            </div>
+            <div className="flex-1 space-y-1 overflow-y-auto p-1">
+              {(tasksByDate.get(format(day, 'yyyy-MM-dd')) ?? []).map(t => (
+                <button
+                  key={t.id}
+                  onClick={() => onTaskOpen(t)}
+                  className={`block w-full truncate rounded px-1.5 py-1 text-left text-xs ${
+                    t.status === 'done'
+                      ? 'bg-gray-100 text-gray-400 line-through dark:bg-gray-800'
+                      : 'bg-blue-50 text-blue-700 hover:bg-blue-100 dark:bg-blue-950 dark:text-blue-300'
+                  }`}
+                  title={t.title}
+                >
+                  {t.title}
+                </button>
+              ))}
             </div>
           </div>
-          <div className="flex-1 space-y-1 overflow-y-auto p-1">
-            {(tasksByDate.get(format(day, 'yyyy-MM-dd')) ?? []).map(t => (
-              <button
-                key={t.id}
-                onClick={() => onTaskOpen(t)}
-                className={`block w-full truncate rounded px-1.5 py-1 text-left text-xs ${
-                  t.status === 'done'
-                    ? 'bg-gray-100 text-gray-400 line-through dark:bg-gray-800'
-                    : t.priority === 'high'
-                      ? 'bg-red-50 text-red-700 hover:bg-red-100 dark:bg-red-950 dark:text-red-300'
-                      : 'bg-blue-50 text-blue-700 hover:bg-blue-100 dark:bg-blue-950 dark:text-blue-300'
-                }`}
-                title={t.title}
-              >
-                {t.title}
-              </button>
-            ))}
-          </div>
-        </div>
-      ))}
-    </div>
+        ))}
+      </div>
+    </>
   )
 }
 
@@ -340,7 +353,6 @@ function AgendaItem({ task, onOpen, overdue }: { task: Task; onOpen: (t: Task) =
         <span className={`flex-1 font-medium ${task.status === 'done' ? 'text-gray-400 line-through' : 'text-gray-900 dark:text-gray-100'}`}>
           {task.title}
         </span>
-        <PriorityBadge priority={task.priority} />
       </div>
       {overdue && task.due_date && (
         <p className="mt-1 pl-7 text-xs text-red-500">⚠ Дедлайн был: {formatShortDate(task.due_date)}</p>
@@ -390,9 +402,7 @@ function DayCell({ day, anchor, tasksByDate, onTaskOpen, onDayOpen, compact }: {
             className={`block w-full truncate rounded px-1.5 py-0.5 text-left text-xs ${
               t.status === 'done'
                 ? 'bg-gray-100 text-gray-400 line-through dark:bg-gray-800'
-                : t.priority === 'high'
-                  ? 'bg-red-50 text-red-700 hover:bg-red-100 dark:bg-red-950 dark:text-red-300'
-                  : 'bg-blue-50 text-blue-700 hover:bg-blue-100 dark:bg-blue-950 dark:text-blue-300'
+                : 'bg-blue-50 text-blue-700 hover:bg-blue-100 dark:bg-blue-950 dark:text-blue-300'
             }`}
             title={t.title}
           >
@@ -417,7 +427,7 @@ function DayCell({ day, anchor, tasksByDate, onTaskOpen, onDayOpen, compact }: {
             {dayTasks.slice(0, 6).map(t => (
               <span
                 key={t.id}
-                className={`h-1.5 w-1.5 rounded-full ${PRIORITY_DOT[t.priority] ?? 'bg-gray-400'} ${t.status === 'done' ? 'opacity-40' : ''}`}
+                className={`h-1.5 w-1.5 rounded-full ${t.status === 'done' ? 'bg-gray-400 opacity-50' : 'bg-blue-500'}`}
               />
             ))}
           </div>

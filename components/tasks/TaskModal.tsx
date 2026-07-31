@@ -2,18 +2,18 @@
 
 import { useState } from 'react'
 import { TaskForm } from './TaskForm'
+import { RecurrenceSetup } from './RecurrenceSetup'
 import { CommentSection } from './CommentSection'
 import { ConfirmModal } from '@/components/ui/ConfirmModal'
 import { Modal } from '@/components/ui/Modal'
 import { IconButton } from '@/components/ui/IconButton'
 import { TagChip } from '@/components/ui/TagChip'
 import { StatusMenu } from '@/components/ui/StatusMenu'
-import { PriorityBadge } from '@/components/ui/PriorityBadge'
 import { CATEGORIES, ASSIGNEES } from '@/lib/types'
 import { useTags } from '@/lib/hooks/useTags'
 import { computeTaskStats, formatDays } from '@/lib/taskStats'
 import { formatShortDate } from '@/lib/dates'
-import type { Task, Project, Assignee } from '@/lib/types'
+import type { Task, Project, Assignee, RecurrenceInput } from '@/lib/types'
 
 interface TaskModalProps {
   task: Task
@@ -22,14 +22,16 @@ interface TaskModalProps {
   onUpdate: (id: string, updates: Partial<Task>) => Promise<{ error: unknown }>
   onDelete: (id: string) => Promise<{ error: unknown }>
   onStopRecurrence?: (recurrenceId: string) => Promise<{ error: unknown }>
+  onMakeRecurring?: (taskId: string, recurrence: RecurrenceInput) => Promise<{ error: unknown }>
   onClose: () => void
   onProjectOpen?: (projectId: string) => void
 }
 
 export function TaskModal({
-  task, projects, currentUser, onUpdate, onDelete, onStopRecurrence, onClose, onProjectOpen,
+  task, projects, currentUser, onUpdate, onDelete, onStopRecurrence, onMakeRecurring, onClose, onProjectOpen,
 }: TaskModalProps) {
   const [editing, setEditing] = useState(false)
+  const [settingRecurrence, setSettingRecurrence] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [confirmStop, setConfirmStop] = useState(false)
   const { tags: allTags } = useTags()
@@ -50,11 +52,18 @@ export function TaskModal({
     onClose()
   }
 
+  const handleMakeRecurring = async (recurrence: RecurrenceInput) => {
+    if (!onMakeRecurring) return
+    const result = await onMakeRecurring(task.id, recurrence)
+    if (result.error) throw result.error
+    onClose()
+  }
+
   return (
     <Modal
       onClose={onClose}
-      title={editing ? 'Редактировать задачу' : task.title}
-      headerActions={!editing && (
+      title={settingRecurrence ? 'Повторение' : editing ? 'Редактировать задачу' : task.title}
+      headerActions={!editing && !settingRecurrence && (
         <>
           <IconButton size="sm" onClick={() => setEditing(true)} title="Редактировать" aria-label="Редактировать">✏️</IconButton>
           {!task.recurrence_id && (
@@ -63,10 +72,15 @@ export function TaskModal({
         </>
       )}
     >
-      {editing ? (
+      {settingRecurrence ? (
+        <RecurrenceSetup
+          initialDueDate={task.due_date}
+          onSubmit={handleMakeRecurring}
+          onCancel={() => setSettingRecurrence(false)}
+        />
+      ) : editing ? (
         <TaskForm
           initial={task}
-          projects={projects}
           defaultAssignee={currentUser}
           onSubmit={handleUpdate}
           onCancel={() => setEditing(false)}
@@ -76,13 +90,12 @@ export function TaskModal({
             <div className="space-y-4">
               <InviteBlock task={task} currentUser={currentUser} onUpdate={onUpdate} />
 
-              {/* Status (clickable, в 1 тап меняется) + Priority + Category */}
+              {/* Status (clickable, в 1 тап меняется) + context */}
               <div className="flex flex-wrap items-center gap-2">
                 <StatusMenu
                   value={task.status}
                   onChange={s => onUpdate(task.id, { status: s })}
                 />
-                <PriorityBadge priority={task.priority} />
                 <span className="rounded-full bg-gray-100 px-2.5 py-0.5 text-xs text-gray-600 dark:bg-gray-800 dark:text-gray-300">
                   {CATEGORIES[task.category].label}
                 </span>
@@ -112,6 +125,16 @@ export function TaskModal({
                     </button>
                   )}
                 </div>
+              )}
+
+              {!task.recurrence_id && task.category !== 'family' && onMakeRecurring && (
+                <button
+                  type="button"
+                  onClick={() => setSettingRecurrence(true)}
+                  className="text-sm text-blue-600 underline decoration-dotted underline-offset-4 dark:text-blue-400"
+                >
+                  🔁 Сделать регулярной
+                </button>
               )}
 
               {task.description && (

@@ -1,10 +1,11 @@
 'use client'
 
+import { useState } from 'react'
 import { CATEGORIES, ASSIGNEES, type Category, type Assignee } from '@/lib/types'
 import { useTags } from '@/lib/hooks/useTags'
 import { TagChip } from '@/components/ui/TagChip'
-import { SegmentedControl } from '@/components/ui/SegmentedControl'
 import { Select } from '@/components/ui/Select'
+import { Modal } from '@/components/ui/Modal'
 
 export interface TaskFilterState {
   category: Category | 'all'
@@ -32,6 +33,7 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 
 export function TaskFilters({ filters, onChange }: TaskFiltersProps) {
   const { tags: allTags } = useTags()
+  const [filtersOpen, setFiltersOpen] = useState(false)
 
   const set = <K extends keyof TaskFilterState>(key: K, value: TaskFilterState[K]) =>
     onChange({ ...filters, [key]: value })
@@ -44,27 +46,34 @@ export function TaskFilters({ filters, onChange }: TaskFiltersProps) {
   }
 
   const handleCategoryChange = (cat: Category | 'all') => {
-    // Личное и Все авто-скоупятся на текущего пользователя — сбрасываем явный выбор
-    if (cat === 'personal' || cat === 'all') onChange({ ...filters, category: cat, assignee: 'all' })
-    else onChange({ ...filters, category: cat })
+    const allowedScope = cat === 'work' ? 'work' : cat === 'all' ? null : 'general'
+    const tags = allowedScope === null
+      ? filters.tags
+      : filters.tags.filter(name => allTags.some(tag => tag.name === name && tag.scope === allowedScope))
+    // Личное, Рабочее и Все автоматически скоупятся на текущего пользователя.
+    if (cat !== 'family') onChange({ ...filters, category: cat, assignee: 'all', tags })
+    else onChange({ ...filters, category: cat, tags })
   }
 
-  // Auto-scope: в Личном и в Все показываем только свои задачи
-  const isAutoScoped = filters.category === 'personal' || filters.category === 'all'
+  const isAutoScoped = filters.category !== 'family'
+  const visibleTags = allTags.filter(tag =>
+    filters.category === 'all'
+      ? true
+      : tag.scope === (filters.category === 'work' ? 'work' : 'general'),
+  )
 
   return (
-    <div className="flex flex-wrap items-center gap-x-5 gap-y-4 py-3">
-      <SegmentedControl
-        variant="filter"
+    <div className="flex flex-wrap items-center gap-2 py-3">
+      <Select
         value={filters.category}
-        onChange={handleCategoryChange}
-        ariaLabel="Категория"
-        options={[
-          { value: 'personal' as const, label: CATEGORIES.personal.label },
-          { value: 'family'   as const, label: CATEGORIES.family.label   },
-          { value: 'all'      as const, label: 'Все' },
-        ]}
-      />
+        onChange={event => handleCategoryChange(event.target.value as Category | 'all')}
+        aria-label="Контекст"
+      >
+        <option value="all">Все контексты</option>
+        {Object.entries(CATEGORIES).map(([key, value]) => (
+          <option key={key} value={key}>{value.icon} {value.label}</option>
+        ))}
+      </Select>
 
       {!isAutoScoped && (
         <Field label="Участник">
@@ -77,19 +86,27 @@ export function TaskFilters({ filters, onChange }: TaskFiltersProps) {
         </Field>
       )}
 
-      {allTags.length > 0 && (
-        <details className="w-full group">
-          <summary className="flex w-fit cursor-pointer list-none items-center gap-1.5 rounded-lg px-2 py-1 text-xs text-gray-500 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-800 [&::-webkit-details-marker]:hidden">
-            <span>🏷️ Теги</span>
-            {filters.tags.length > 0 && (
-              <span className="rounded-full bg-blue-100 px-1.5 text-[11px] font-medium text-blue-700 dark:bg-blue-950 dark:text-blue-300">
-                {filters.tags.length}
-              </span>
-            )}
-            <span className="transition-transform group-open:rotate-180">⌄</span>
-          </summary>
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            {allTags.map(tag => (
+      {visibleTags.length > 0 && (
+        <button
+          type="button"
+          onClick={() => setFiltersOpen(true)}
+          className="flex h-10 items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 text-sm text-gray-600 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300"
+        >
+          Фильтры
+          {filters.tags.length > 0 && (
+            <span className="rounded-full bg-blue-100 px-1.5 text-xs font-medium text-blue-700 dark:bg-blue-950 dark:text-blue-300">
+              {filters.tags.length}
+            </span>
+          )}
+        </button>
+      )}
+
+      {filtersOpen && (
+        <Modal onClose={() => setFiltersOpen(false)} title="Фильтры" size="sm">
+          <div className="space-y-3">
+            <p className={LABEL_CLASS}>Теги</p>
+            <div className="flex flex-wrap gap-1.5">
+              {visibleTags.map(tag => (
               <TagChip
                 key={tag.id}
                 name={tag.name}
@@ -97,9 +114,19 @@ export function TaskFilters({ filters, onChange }: TaskFiltersProps) {
                 selected={filters.tags.includes(tag.name)}
                 onClick={() => toggleTag(tag.name)}
               />
-            ))}
+              ))}
+            </div>
+            {filters.tags.length > 0 && (
+              <button
+                type="button"
+                onClick={() => set('tags', [])}
+                className="text-sm text-blue-600 dark:text-blue-400"
+              >
+                Сбросить теги
+              </button>
+            )}
           </div>
-        </details>
+        </Modal>
       )}
     </div>
   )
@@ -113,7 +140,7 @@ export function applyTaskFilters<T extends { category: string; assignees: string
   // Личное и Все авто-скоупятся на текущего пользователя.
   // Семейное — assignee из явного селекта (по умолчанию 'all').
   const effectiveAssignee: string | 'all' =
-    (filters.category === 'personal' || filters.category === 'all') && currentUserAssignee
+    filters.category !== 'family' && currentUserAssignee
       ? currentUserAssignee
       : filters.assignee
 
@@ -124,7 +151,7 @@ export function applyTaskFilters<T extends { category: string; assignees: string
       if (effectiveAssignee !== 'all') {
         // Личные задачи без ответственного считаем своими (loose personal).
         // Семейные без ответственного — нет (ответственного никто не взял).
-        if (task.category === 'personal') {
+        if (task.category === 'personal' || task.category === 'work') {
           if (task.assignees.length > 0 && !task.assignees.includes(effectiveAssignee)) return false
         } else {
           if (!task.assignees.includes(effectiveAssignee)) return false

@@ -1,6 +1,7 @@
 export type Status = 'todo' | 'in_progress' | 'done' | 'paused' | 'cancelled'
 export type Priority = 'high' | 'medium' | 'low'
-export type Category = 'personal' | 'family'
+export type Category = 'personal' | 'family' | 'work'
+export type TagScope = 'general' | 'work'
 export type Assignee = 'nick' | 'galya'
 export type RecurrenceScheduleType = 'daily' | 'weekdays' | 'monthdays'
 
@@ -79,6 +80,7 @@ export const PRIORITIES: Record<Priority, { label: string; color: string }> = {
 export const CATEGORIES: Record<Category, { label: string; icon: string }> = {
   personal: { label: 'Личное',   icon: '👤' },
   family:   { label: 'Семейное', icon: '👫' },
+  work:     { label: 'Рабочее',  icon: '💼' },
 }
 
 export const ASSIGNEES: Record<Assignee, { label: string }> = {
@@ -90,6 +92,7 @@ export interface Tag {
   id: string
   name: string
   color: string
+  scope: TagScope
   created_at: string
 }
 
@@ -105,7 +108,7 @@ export interface Habit {
   title: string
   description: string | null
   icon: string | null  // эмодзи (зарезервировано; пикер в UI убран — рисуем цветную точку)
-  category: Category   // всегда 'personal' — привычки индивидуальны, в UI не задаётся
+  category: Exclude<Category, 'work'> // всегда 'personal' — привычки индивидуальны, в UI не задаётся
   assignee: Assignee | null  // = тот, кто создал привычку
   schedule_type: HabitScheduleType
   weekdays: number[]   // используется только для type='weekdays'

@@ -19,21 +19,17 @@ const headerColors: Record<Status, string> = {
   cancelled:   'border-slate-300 bg-slate-50 dark:border-slate-700 dark:bg-slate-900/50',
 }
 
-const PRIORITY_RANK: Record<string, number> = { high: 0, medium: 1, low: 2 }
-
 interface KanbanColumnProps {
   status: Status
   tasks: Task[]
   projects: Project[]
-  prioritySort: 'none' | 'desc' | 'asc'
-  onTogglePrioritySort: () => void
   onTaskOpen: (task: Task) => void
   onProjectOpen: (projectId: string) => void
   onAddTask: (status: Status) => void
 }
 
 export function KanbanColumn({
-  status, tasks, projects, prioritySort, onTogglePrioritySort,
+  status, tasks, projects,
   onTaskOpen, onProjectOpen, onAddTask,
 }: KanbanColumnProps) {
   const { setNodeRef, isOver } = useDroppable({ id: status })
@@ -45,12 +41,7 @@ export function KanbanColumn({
     ? tasks.filter(t => !isArchivedTask(t))
     : tasks
 
-  const sortedTasks = prioritySort === 'none'
-    ? visibleTasks
-    : [...visibleTasks].sort((a, b) => {
-        const cmp = PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority]
-        return prioritySort === 'desc' ? cmp : -cmp
-      })
+  const sortedTasks = visibleTasks
 
   return (
     <div className="flex w-[85vw] max-w-[18rem] flex-shrink-0 snap-start flex-col rounded-xl border border-gray-200 bg-gray-50/50 dark:border-gray-800 dark:bg-gray-950/50 md:w-72">
@@ -64,23 +55,7 @@ export function KanbanColumn({
             {sortedTasks.length}
           </span>
         </div>
-        <div className="flex items-center gap-1">
-          <button
-            onClick={onTogglePrioritySort}
-            className={`rounded-md px-1.5 py-1 text-xs transition-colors ${
-              prioritySort !== 'none'
-                ? 'bg-orange-100 text-orange-700 dark:bg-orange-950 dark:text-orange-300'
-                : 'text-gray-400 hover:bg-white/60 hover:text-gray-600 dark:hover:bg-gray-900/60'
-            }`}
-            title={
-              prioritySort === 'none'  ? 'Сортировка по приоритету выключена' :
-              prioritySort === 'desc'  ? 'Сначала высокий приоритет' :
-                                         'Сначала низкий приоритет'
-            }
-            aria-label="Сортировать по приоритету"
-          >
-            {prioritySort === 'asc' ? '↑' : '↓'}
-          </button>
+        {status === 'todo' && (
           <button
             onClick={() => onAddTask(status)}
             className="rounded-md p-1 text-gray-400 hover:bg-white/60 hover:text-gray-600 dark:hover:bg-gray-900/60"
@@ -88,7 +63,7 @@ export function KanbanColumn({
           >
             +
           </button>
-        </div>
+        )}
       </div>
 
       {/* Tasks */}
