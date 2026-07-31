@@ -4,7 +4,7 @@ import {
   createContext, useCallback, useContext, useMemo, type ReactNode,
 } from 'react'
 import { useTable } from '@/lib/hooks/useTable'
-import type { Tag } from '@/lib/types'
+import type { Tag, TagScope } from '@/lib/types'
 
 /**
  * Общий context для тегов. Раньше каждый компонент, которому нужны были
@@ -24,7 +24,7 @@ import type { Tag } from '@/lib/types'
 interface TagsContextValue {
   tags:      Tag[]
   loading:   boolean
-  createTag: (name: string, color: string) => Promise<{ data?: Tag; error: unknown }>
+  createTag: (name: string, color: string, scope?: TagScope) => Promise<{ data?: Tag; error: unknown }>
   updateTag: (id: string, updates: Partial<Tag>) => Promise<{ error: unknown }>
   deleteTag: (id: string) => Promise<{ error: unknown }>
 }
@@ -35,7 +35,7 @@ export function TagsProvider({ children }: { children: ReactNode }) {
   const { items, loading, supabase, setItems, update, remove } =
     useTable<Tag>('tags', { orderBy: { column: 'name', ascending: true } })
 
-  const createTag = useCallback(async (name: string, color: string) => {
+  const createTag = useCallback(async (name: string, color: string, scope: TagScope = 'general') => {
     const trimmed = name.trim()
     if (!trimmed) return { error: new Error('empty name') }
     // id заранее — чтобы realtime INSERT не задвоил оптимистичную строку.
@@ -44,7 +44,7 @@ export function TagsProvider({ children }: { children: ReactNode }) {
     const id = crypto.randomUUID()
     const { data, error } = await supabase
       .from('tags')
-      .insert({ id, name: trimmed, color })
+      .insert({ id, name: trimmed, color, scope })
       .select()
       .single()
     if (data) {

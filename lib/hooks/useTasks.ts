@@ -61,8 +61,22 @@ export function useTasks() {
     return { error }
   }, [supabase, fetchAll])
 
+  const makeTaskRecurring = useCallback(async (
+    taskId: string,
+    recurrence: RecurrenceInput,
+  ): Promise<{ error: unknown }> => {
+    const { error } = await supabase.rpc('make_task_recurring', {
+      p_task_id: taskId,
+      p_schedule_type: recurrence.schedule_type,
+      p_weekdays: recurrence.weekdays,
+      p_monthdays: recurrence.monthdays,
+    })
+    if (!error) await fetchAll()
+    return { error }
+  }, [supabase, fetchAll])
+
   return {
-    tasks: items, loading, fetchAll, createTask, createRecurringTask, stopRecurringTask,
+    tasks: items, loading, fetchAll, createTask, createRecurringTask, stopRecurringTask, makeTaskRecurring,
     updateTask, deleteTask, moveTask,
   }
 }

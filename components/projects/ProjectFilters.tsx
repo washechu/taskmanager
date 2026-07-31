@@ -1,7 +1,6 @@
 'use client'
 
 import { CATEGORIES, ASSIGNEES, type Category, type Assignee } from '@/lib/types'
-import { SegmentedControl } from '@/components/ui/SegmentedControl'
 import { Select } from '@/components/ui/Select'
 
 export interface ProjectFilterState {
@@ -27,31 +26,30 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
   )
 }
 
-export function ProjectFilters({ filters, currentUserAssignee, onChange }: ProjectFiltersProps) {
+export function ProjectFilters({ filters, onChange }: ProjectFiltersProps) {
   const set = <K extends keyof ProjectFilterState>(key: K, value: ProjectFilterState[K]) =>
     onChange({ ...filters, [key]: value })
 
   const handleCategoryChange = (cat: Category | 'all') => {
-    // Личное и Все авто-скоупятся на текущего пользователя
-    if (cat === 'personal' || cat === 'all') onChange({ ...filters, category: cat, assignee: 'all' })
+    // Личное, Рабочее и Все авто-скоупятся на текущего пользователя.
+    if (cat !== 'family') onChange({ ...filters, category: cat, assignee: 'all' })
     else onChange({ ...filters, category: cat })
   }
 
-  const isAutoScoped = filters.category === 'personal' || filters.category === 'all'
+  const isAutoScoped = filters.category !== 'family'
 
   return (
     <div className="flex flex-wrap items-center gap-x-5 gap-y-4 py-3">
-      <SegmentedControl
-        variant="filter"
+      <Select
         value={filters.category}
-        onChange={handleCategoryChange}
-        ariaLabel="Категория"
-        options={[
-          { value: 'personal' as const, label: CATEGORIES.personal.label },
-          { value: 'family'   as const, label: CATEGORIES.family.label   },
-          { value: 'all'      as const, label: 'Все' },
-        ]}
-      />
+        onChange={event => handleCategoryChange(event.target.value as Category | 'all')}
+        aria-label="Контекст"
+      >
+        <option value="all">Все контексты</option>
+        {Object.entries(CATEGORIES).map(([key, value]) => (
+          <option key={key} value={key}>{value.icon} {value.label}</option>
+        ))}
+      </Select>
 
       {!isAutoScoped && (
         <Field label="Участник">
@@ -64,11 +62,6 @@ export function ProjectFilters({ filters, currentUserAssignee, onChange }: Proje
         </Field>
       )}
 
-      {isAutoScoped && currentUserAssignee && (
-        <span className="text-[11px] italic text-gray-400">
-          Показаны только твои проекты · {ASSIGNEES[currentUserAssignee].label}
-        </span>
-      )}
     </div>
   )
 }
@@ -79,7 +72,7 @@ export function applyProjectFilters<T extends { category: string; assignees: str
   currentUserAssignee?: Assignee | null,
 ): T[] {
   const effectiveAssignee: string | 'all' =
-    (filters.category === 'personal' || filters.category === 'all') && currentUserAssignee
+    filters.category !== 'family' && currentUserAssignee
       ? currentUserAssignee
       : filters.assignee
 
@@ -87,7 +80,7 @@ export function applyProjectFilters<T extends { category: string; assignees: str
     .filter(p => {
       if (filters.category !== 'all' && p.category !== filters.category) return false
       if (effectiveAssignee !== 'all') {
-        if (p.category === 'personal') {
+        if (p.category === 'personal' || p.category === 'work') {
           if (p.assignees.length > 0 && !p.assignees.includes(effectiveAssignee)) return false
         } else {
           if (!p.assignees.includes(effectiveAssignee)) return false

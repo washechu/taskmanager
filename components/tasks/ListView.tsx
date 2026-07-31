@@ -5,7 +5,6 @@ import {
   startOfDay, startOfWeek, endOfWeek, startOfMonth, endOfMonth,
   isSameDay, isWithinInterval, parseISO,
 } from 'date-fns'
-import { PriorityBadge } from '@/components/ui/PriorityBadge'
 import { SegmentedControl } from '@/components/ui/SegmentedControl'
 import { dueStatus, dueIcon } from '@/lib/dueStatus'
 import { formatRelativeDate } from '@/lib/dates'
@@ -14,7 +13,7 @@ import {
   STATUSES, STATUS_ORDER, type Status, type Task, type Project,
 } from '@/lib/types'
 
-type SortKey = 'title' | 'status' | 'priority' | 'due_date' | 'assignee' | 'project'
+type SortKey = 'title' | 'status' | 'due_date' | 'assignee' | 'project'
 type SortDir = 'asc' | 'desc'
 type Slice = 'today' | 'week' | 'month' | 'all'
 
@@ -28,8 +27,6 @@ interface ListViewProps {
 const STATUS_RANK: Record<Status, number> = {
   todo: 0, in_progress: 1, paused: 2, done: 3, cancelled: 4,
 }
-const PRIORITY_RANK = { high: 0, medium: 1, low: 2 } as const
-
 const SLICE_OPTIONS = [
   { value: 'today' as const, label: 'Сегодня' },
   { value: 'week'  as const, label: 'Неделя'  },
@@ -98,7 +95,6 @@ export function ListView({ tasks, projects, onTaskOpen, onStatusChange }: ListVi
       switch (sortKey) {
         case 'title':    cmp = a.title.localeCompare(b.title); break
         case 'status':   cmp = STATUS_RANK[a.status] - STATUS_RANK[b.status]; break
-        case 'priority': cmp = PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority]; break
         case 'assignee': cmp = a.assignees.join(',').localeCompare(b.assignees.join(',')); break
         case 'project':
           cmp = (projects.find(p => p.id === a.project_id)?.title ?? '')
@@ -163,7 +159,6 @@ export function ListView({ tasks, projects, onTaskOpen, onStatusChange }: ListVi
             <tr>
               <Th onClick={() => toggle('title')}    label={`Название${arrow('title')}`} />
               <Th onClick={() => toggle('status')}   label={`Статус${arrow('status')}`} />
-              <Th onClick={() => toggle('priority')} label={`Приоритет${arrow('priority')}`} />
               <Th onClick={() => toggle('project')}  label={`Проект${arrow('project')}`} className="hidden md:table-cell" />
               <Th onClick={() => toggle('assignee')} label={`Кто${arrow('assignee')}`} className="hidden md:table-cell" />
               <Th onClick={() => toggle('due_date')} label={`Дедлайн${arrow('due_date')}`} />
@@ -202,7 +197,6 @@ export function ListView({ tasks, projects, onTaskOpen, onStatusChange }: ListVi
                       ))}
                     </select>
                   </td>
-                  <td className="px-3 py-2"><PriorityBadge priority={task.priority} /></td>
                   <td className="hidden px-3 py-2 text-sm text-gray-400 md:table-cell">
                     {project?.title ?? '—'}
                   </td>
@@ -223,7 +217,7 @@ export function ListView({ tasks, projects, onTaskOpen, onStatusChange }: ListVi
             })}
             {sorted.length === 0 && (
               <tr>
-                <td colSpan={6} className="px-3 py-8 text-center text-sm text-gray-400">
+                <td colSpan={5} className="px-3 py-8 text-center text-sm text-gray-400">
                   {slice === 'all'
                     ? 'Задач нет'
                     : slice === 'today'

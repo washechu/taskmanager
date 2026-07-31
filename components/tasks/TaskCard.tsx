@@ -2,7 +2,6 @@
 
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { PriorityBadge } from '@/components/ui/PriorityBadge'
 import { TagChip } from '@/components/ui/TagChip'
 import { CATEGORIES, ASSIGNEES, type Task, type Status } from '@/lib/types'
 import type { Project } from '@/lib/types'
@@ -65,7 +64,7 @@ export function TaskCard({ task, projects, onOpen, onProjectOpen }: TaskCardProp
           </span>
           {task.description?.trim() && (
             <span
-              className="mt-1 block line-clamp-3 text-sm text-gray-400 dark:text-gray-500 md:text-xs"
+              className="mt-1 block line-clamp-2 text-sm text-gray-400 dark:text-gray-500 md:text-xs"
               title={task.description}
             >
               {task.description.trim()}
@@ -76,7 +75,6 @@ export function TaskCard({ task, projects, onOpen, onProjectOpen }: TaskCardProp
 
       {/* Meta */}
       <div className="mt-2 flex flex-wrap items-center gap-1.5 pl-6">
-        <PriorityBadge priority={task.priority} />
         <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-600 dark:bg-gray-800 dark:text-gray-400">
           {CATEGORIES[task.category].label}
         </span>

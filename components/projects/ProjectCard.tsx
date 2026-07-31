@@ -27,7 +27,7 @@ export function ProjectCard({ project, tasks, onOpen }: ProjectCardProps) {
 
   const todayIso = format(new Date(), 'yyyy-MM-dd')
   const projectTasks = tasks.filter(t => t.project_id === project.id && !isFutureRecurringTask(t, todayIso))
-  const doneTasks = projectTasks.filter(t => t.status === 'done').length
+  const activeTasks = projectTasks.filter(t => t.status !== 'done' && t.status !== 'cancelled').length
   const isOverdue = project.due_date && new Date(project.due_date) < new Date() && project.status !== 'done'
 
   return (
@@ -54,7 +54,7 @@ export function ProjectCard({ project, tasks, onOpen }: ProjectCardProps) {
           </span>
           {project.description?.trim() && (
             <span
-              className="mt-1 block line-clamp-3 text-sm text-gray-400 dark:text-gray-500 md:text-xs"
+              className="mt-1 block line-clamp-2 text-sm text-gray-400 dark:text-gray-500 md:text-xs"
               title={project.description}
             >
               {project.description.trim()}
@@ -75,7 +75,7 @@ export function ProjectCard({ project, tasks, onOpen }: ProjectCardProps) {
         )}
         {projectTasks.length > 0 && (
           <span className="text-xs text-gray-400">
-            {doneTasks}/{projectTasks.length} задач
+            {activeTasks} активных задач
           </span>
         )}
         {project.due_date && (
@@ -84,15 +84,6 @@ export function ProjectCard({ project, tasks, onOpen }: ProjectCardProps) {
           </span>
         )}
       </div>
-
-      {projectTasks.length > 0 && (
-        <div className="ml-6 mt-2 h-1.5 w-[calc(100%-1.5rem)] overflow-hidden rounded-full bg-gray-100 dark:bg-gray-800">
-          <div
-            className="h-full rounded-full bg-green-500 transition-all"
-            style={{ width: `${(doneTasks / projectTasks.length) * 100}%` }}
-          />
-        </div>
-      )}
     </div>
   )
 }

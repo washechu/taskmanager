@@ -26,7 +26,10 @@ export async function updateSession(request: NextRequest) {
     }
   )
 
-  const { data: { user } } = await supabase.auth.getUser()
+  // getClaims проверяет JWT и обычно не делает отдельный запрос
+  // к Auth API на каждое открытие mini app.
+  const { data: claimsData } = await supabase.auth.getClaims()
+  const user = claimsData?.claims
 
   const pathname = request.nextUrl.pathname
   const isLoginPage = pathname.startsWith('/login')

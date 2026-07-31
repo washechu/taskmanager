@@ -43,6 +43,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           src="https://telegram.org/js/telegram-web-app.js?62"
           strategy="beforeInteractive"
         />
+        <script
+          dangerouslySetInnerHTML={{
+            __html: 'window.Telegram?.WebApp?.ready();',
+          }}
+        />
       </head>
       <body><TelegramProvider>{children}</TelegramProvider></body>
     </html>

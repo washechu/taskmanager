@@ -125,7 +125,7 @@ function ProjectsPageInner() {
           <ProjectForm
             defaultAssignee={currentUser.assignee}
             onSubmit={async (data) => {
-              await createProject(data)
+              await createProject({ ...data, status: 'todo', start_date: null })
               setCreating(false)
             }}
             onCancel={() => setCreating(false)}

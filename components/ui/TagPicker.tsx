@@ -3,11 +3,12 @@
 import { useState } from 'react'
 import { useTags } from '@/lib/hooks/useTags'
 import { TagChip } from './TagChip'
-import { TAG_COLORS, type Tag } from '@/lib/types'
+import { TAG_COLORS, type Tag, type TagScope } from '@/lib/types'
 
 interface TagPickerProps {
   selected: string[]
   onChange: (tags: string[]) => void
+  scope?: TagScope
 }
 
 // Solid color samples for the color picker dots
@@ -22,11 +23,13 @@ const COLOR_DOT: Record<string, string> = {
   pink:   'bg-pink-500',
 }
 
-export function TagPicker({ selected, onChange }: TagPickerProps) {
+export function TagPicker({ selected, onChange, scope = 'general' }: TagPickerProps) {
   const { tags, createTag, deleteTag } = useTags()
+  const visibleTags = tags.filter(tag => tag.scope === scope)
   const [newTagName, setNewTagName] = useState('')
   const [newTagColor, setNewTagColor] = useState('blue')
   const [creating, setCreating] = useState(false)
+  const [createError, setCreateError] = useState<string | null>(null)
   const [managing, setManaging] = useState(false)
   const [pendingDelete, setPendingDelete] = useState<Tag | null>(null)
 
@@ -46,10 +49,19 @@ export function TagPicker({ selected, onChange }: TagPickerProps) {
   const handleAdd = async () => {
     const name = newTagName.trim()
     if (!name) return
-    if (tags.some(t => t.name === name)) {
+    const tagInAnotherScope = tags.find(tag => tag.name === name && tag.scope !== scope)
+    if (tagInAnotherScope) {
+      setCreateError('Такой тег уже есть в другом контексте')
+      return
+    }
+    if (visibleTags.some(t => t.name === name)) {
       if (!selected.includes(name)) onChange([...selected, name])
     } else {
-      const { data } = await createTag(name, newTagColor)
+      const { data, error } = await createTag(name, newTagColor, scope)
+      if (error) {
+        setCreateError('Не удалось создать тег')
+        return
+      }
       if (data) onChange([...selected, data.name])
     }
     setNewTagName('')
@@ -59,10 +71,10 @@ export function TagPicker({ selected, onChange }: TagPickerProps) {
   return (
     <div>
       <div className="flex flex-wrap gap-1.5">
-        {tags.length === 0 && (
+        {visibleTags.length === 0 && (
           <span className="text-xs text-gray-400">Тегов пока нет — создай первый ниже</span>
         )}
-        {tags.map(tag => (
+        {visibleTags.map(tag => (
           <TagChip
             key={tag.id}
             name={tag.name}
@@ -103,12 +115,12 @@ export function TagPicker({ selected, onChange }: TagPickerProps) {
         <div className="mt-2 flex items-center gap-4">
           <button
             type="button"
-            onClick={() => { setCreating(true); setManaging(false); setPendingDelete(null) }}
+            onClick={() => { setCreating(true); setCreateError(null); setManaging(false); setPendingDelete(null) }}
             className="text-xs text-blue-600 hover:underline dark:text-blue-400"
           >
             + Добавить тег
           </button>
-          {tags.length > 0 && (
+          {visibleTags.length > 0 && (
             <button
               type="button"
               onClick={() => { setManaging(m => !m); setPendingDelete(null) }}
@@ -124,7 +136,7 @@ export function TagPicker({ selected, onChange }: TagPickerProps) {
             <input
               autoFocus
               value={newTagName}
-              onChange={e => setNewTagName(e.target.value)}
+              onChange={e => { setNewTagName(e.target.value); setCreateError(null) }}
               onKeyDown={e => {
                 if (e.key === 'Enter') { e.preventDefault(); handleAdd() }
                 if (e.key === 'Escape') { e.preventDefault(); setCreating(false); setNewTagName('') }
@@ -171,6 +183,7 @@ export function TagPicker({ selected, onChange }: TagPickerProps) {
               })}
             </div>
           </div>
+          {createError && <p className="mt-2 text-xs text-red-600 dark:text-red-400">{createError}</p>}
         </div>
       )}
     </div>

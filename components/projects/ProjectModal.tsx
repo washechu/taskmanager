@@ -4,7 +4,6 @@ import { useEffect, useState } from 'react'
 import { ConfirmModal } from '@/components/ui/ConfirmModal'
 import { Modal } from '@/components/ui/Modal'
 import { IconButton } from '@/components/ui/IconButton'
-import { StatusBadge } from '@/components/ui/StatusBadge'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
@@ -13,8 +12,8 @@ import { DateInput } from '@/components/ui/DateInput'
 import { AssigneePicker } from '@/components/ui/AssigneePicker'
 import { formatShortDate } from '@/lib/dates'
 import {
-  STATUSES, CATEGORIES, ASSIGNEES, STATUS_ORDER,
-  type Project, type Status, type Category, type Assignee,
+  STATUSES, CATEGORIES, ASSIGNEES,
+  type Project, type Category, type Assignee,
 } from '@/lib/types'
 import type { Task } from '@/lib/types'
 
@@ -60,20 +59,15 @@ export function ProjectForm({
 
   // Личное всегда у текущего пользователя — пикер скрыт, схлопываем при свитче.
   useEffect(() => {
-    if (form.category !== 'personal' || !defaultAssignee) return
+    if (form.category === 'family' || !defaultAssignee) return
     if (form.assignees.length === 1 && form.assignees[0] === defaultAssignee) return
     setForm(f => ({ ...f, assignees: [defaultAssignee] }))
   }, [form.category, form.assignees, defaultAssignee])
 
   const needsAssignee = form.category === 'family' && form.assignees.length === 0
-  const dateError = form.start_date && form.due_date && form.start_date > form.due_date
-    ? 'Дата начала не может быть позже дедлайна'
-    : null
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!form.title.trim()) return
-    if (dateError) return
     setSaving(true)
     await onSubmit(form)
     setSaving(false)
@@ -91,21 +85,15 @@ export function ProjectForm({
         />
       </div>
 
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div>
-          <label className={LABEL_CLASS}>Статус</label>
-          <Select value={form.status} onChange={e => set('status', e.target.value as Status)} className="w-full">
-            {STATUS_ORDER.map(s => <option key={s} value={s}>{STATUSES[s].label}</option>)}
-          </Select>
-        </div>
-        <div>
-          <label className={LABEL_CLASS}>Категория</label>
+          <label className={LABEL_CLASS}>Контекст</label>
           <Select value={form.category} onChange={e => set('category', e.target.value as Category)} className="w-full">
-            {Object.entries(CATEGORIES).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
+            {Object.entries(CATEGORIES).map(([k, v]) => <option key={k} value={k}>{v.icon} {v.label}</option>)}
           </Select>
         </div>
         {form.category === 'family' && (
-          <div className="col-span-2">
+          <div className="sm:col-span-2">
             <label className={LABEL_CLASS}>
               Участники <span className="text-red-500">*</span>
             </label>
@@ -120,24 +108,12 @@ export function ProjectForm({
           </div>
         )}
         <div>
-          <label className={LABEL_CLASS}>Начало</label>
-          <DateInput
-            value={form.start_date ?? ''}
-            onChange={v => set('start_date', v || null)}
-            invalid={!!dateError}
-          />
-        </div>
-        <div>
           <label className={LABEL_CLASS}>Дедлайн</label>
           <DateInput
             value={form.due_date ?? ''}
             onChange={v => set('due_date', v || null)}
-            invalid={!!dateError}
           />
         </div>
-        {dateError && (
-          <p className="col-span-2 -mt-2 text-xs text-red-500">{dateError}</p>
-        )}
       </div>
 
       <div>
@@ -152,7 +128,7 @@ export function ProjectForm({
 
       <div className="flex justify-end gap-3">
         <Button type="button" variant="ghost" onClick={onCancel}>Отмена</Button>
-        <Button type="submit" disabled={saving || !form.title.trim() || !!dateError}>
+        <Button type="submit" disabled={saving || !form.title.trim()}>
           {saving ? 'Сохранение...' : submitLabel}
         </Button>
       </div>
@@ -165,7 +141,7 @@ export function ProjectModal({ project, tasks, currentUser, onUpdate, onDelete, 
   const [confirmDelete, setConfirmDelete] = useState(false)
 
   const projectTasks = tasks.filter(t => t.project_id === project.id)
-  const doneTasks = projectTasks.filter(t => t.status === 'done').length
+  const activeTasks = projectTasks.filter(t => !['done', 'cancelled'].includes(t.status)).length
 
   const handleUpdate = async (data: ProjectFormData) => {
     await onUpdate(project.id, data)
@@ -193,7 +169,6 @@ export function ProjectModal({ project, tasks, currentUser, onUpdate, onDelete, 
       ) : (
             <div className="space-y-4">
               <div className="flex flex-wrap gap-2">
-                <StatusBadge status={project.status} />
                 <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-400 dark:bg-gray-800 dark:text-gray-400">
                   {CATEGORIES[project.category].label}
                 </span>
@@ -208,13 +183,7 @@ export function ProjectModal({ project, tasks, currentUser, onUpdate, onDelete, 
                 <p className="whitespace-pre-wrap text-sm text-gray-600 dark:text-gray-300">{project.description}</p>
               )}
 
-              <div className="grid grid-cols-2 gap-4 text-sm">
-                {project.start_date && (
-                  <div>
-                    <span className="text-xs text-gray-400">Начало</span>
-                    <p className="font-medium text-gray-600 dark:text-gray-100">{formatShortDate(project.start_date)}</p>
-                  </div>
-                )}
+              <div className="grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
                 {project.due_date && (
                   <div>
                     <span className="text-xs text-gray-400">Дедлайн</span>
@@ -227,17 +196,10 @@ export function ProjectModal({ project, tasks, currentUser, onUpdate, onDelete, 
                 <h4 className="mb-3 flex items-baseline justify-between gap-2 border-b border-gray-100 pb-2 text-sm font-semibold text-gray-900 dark:border-gray-800 dark:text-gray-100">
                   <span>Задачи</span>
                   <span className="text-xs font-normal text-gray-400">
-                    {projectTasks.length > 0 ? `${doneTasks}/${projectTasks.length}` : 'пока нет'}
+                    {projectTasks.length > 0 ? `${activeTasks} активных` : 'пока нет'}
                   </span>
                 </h4>
                 {projectTasks.length > 0 && (
-                  <>
-                    <div className="mb-3 h-2 w-full overflow-hidden rounded-full bg-gray-100 dark:bg-gray-800">
-                      <div
-                        className="h-full rounded-full bg-green-500"
-                        style={{ width: `${(doneTasks / projectTasks.length) * 100}%` }}
-                      />
-                    </div>
                     <ul className="space-y-0.5">
                       {projectTasks.slice(0, 15).map(t => (
                         <li key={t.id}>
@@ -263,7 +225,6 @@ export function ProjectModal({ project, tasks, currentUser, onUpdate, onDelete, 
                         <li className="px-1.5 text-xs text-gray-400">…ещё {projectTasks.length - 15}</li>
                       )}
                     </ul>
-                  </>
                 )}
                 {onCreateTask && (
                   <button
