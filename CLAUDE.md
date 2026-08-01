@@ -57,7 +57,6 @@
 │   │   ├── TaskCard.tsx          # Карточка задачи (фикс. высота)
 │   │   ├── TaskModal.tsx         # Модалка задачи (view + edit)
 │   │   ├── TaskForm.tsx          # Форма создания/редактирования + dateError
-│   │   ├── QuickAddTask.tsx      # Быстрое создание личной задачи по Enter
 │   │   ├── CommentSection.tsx    # Комментарии (user + audit разных стилей)
 │   │   ├── TaskFilters.tsx       # Фильтры + rightAction-слот для +Задача
 │   │   ├── ListView.tsx          # Вид таблицей с сортируемыми заголовками + slice по дедлайну (Сегодня/Неделя/Месяц/Все)

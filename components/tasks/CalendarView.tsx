@@ -70,7 +70,7 @@ export function CalendarView({ tasks, projects, onTaskOpen }: CalendarViewProps)
                         format(anchor, 'LLLL yyyy', { locale: ru })
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-3">
+    <div className="flex min-h-full flex-col gap-3 md:h-full md:min-h-0">
       {/* Toolbar */}
       <div className="flex flex-col gap-2 md:flex-row md:flex-wrap md:items-center md:justify-between md:gap-3">
         <SegmentedControl
@@ -89,9 +89,9 @@ export function CalendarView({ tasks, projects, onTaskOpen }: CalendarViewProps)
         </div>
       </div>
 
-      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden lg:flex-row">
+      <div className="flex flex-col gap-3 md:min-h-0 md:flex-1 md:overflow-hidden lg:flex-row">
         {/* Main area */}
-        <div className="flex flex-1 flex-col overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
+        <div className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900 md:min-h-0 md:flex-1">
           {slice === 'today' && <TodayView anchor={anchor} tasksByDate={tasksByDate} tasks={tasks} onTaskOpen={onTaskOpen} />}
           {slice === 'week'  && <WeekView  anchor={anchor} tasksByDate={tasksByDate} onTaskOpen={onTaskOpen} />}
           {slice === 'month' && <MonthView anchor={anchor} tasksByDate={tasksByDate} onTaskOpen={onTaskOpen} onDayOpen={setSheetDay} />}
@@ -204,7 +204,7 @@ function MonthView({ anchor, tasksByDate, onTaskOpen, onDayOpen }: {
           <div key={d} className="px-2 py-1.5 text-center text-xs font-medium text-gray-400">{d}</div>
         ))}
       </div>
-      <div className="grid flex-1 grid-cols-7 auto-rows-fr">
+      <div className="grid grid-cols-7 auto-rows-[54px] md:min-h-0 md:flex-1 md:auto-rows-fr">
         {days.map(day => (
           <DayCell key={day.toISOString()} day={day} anchor={anchor} tasksByDate={tasksByDate} onTaskOpen={onTaskOpen} onDayOpen={onDayOpen} compact />
         ))}
@@ -227,11 +227,11 @@ function WeekView({ anchor, tasksByDate, onTaskOpen }: {
 
   return (
     <>
-      <div className="flex-1 space-y-4 overflow-y-auto p-3 md:hidden">
+      <div className="space-y-3 p-3 md:hidden">
         {days.map(day => {
           const dayTasks = tasksByDate.get(format(day, 'yyyy-MM-dd')) ?? []
           return (
-            <section key={day.toISOString()}>
+            <section key={day.toISOString()} className="rounded-xl border border-gray-100 p-3 dark:border-gray-800">
               <h3 className={`mb-1.5 text-sm font-semibold capitalize ${
                 isToday(day) ? 'text-blue-600 dark:text-blue-400' : 'text-gray-700 dark:text-gray-200'
               }`}>
@@ -307,7 +307,7 @@ function TodayView({ anchor, tasksByDate, tasks, onTaskOpen }: {
   }, [tasks, dayKey])
 
   return (
-    <div className="overflow-y-auto p-4">
+    <div className="p-4 md:overflow-y-auto">
       <Section title={`Сегодня (${todayTasks.length})`}>
         {todayTasks.length === 0
           ? <p className="text-sm text-gray-400">Задач на сегодня нет</p>
@@ -380,7 +380,7 @@ function DayCell({ day, anchor, tasksByDate, onTaskOpen, onDayOpen, compact }: {
   const hasTasks = dayTasks.length > 0
 
   return (
-    <div className={`relative min-h-[64px] border-b border-r border-gray-100 p-1 dark:border-gray-800 md:min-h-[80px] ${
+    <div className={`relative min-h-[54px] min-w-0 border-b border-r border-gray-100 p-1 dark:border-gray-800 md:min-h-[80px] ${
       otherMonth ? 'bg-gray-50/50 dark:bg-gray-950/30' : ''
     }`}>
       <div className={`mb-1 flex h-5 w-5 items-center justify-center text-xs ${

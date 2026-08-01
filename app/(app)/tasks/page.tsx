@@ -197,7 +197,6 @@ function TasksPageInner() {
           onStopRecurrence={stopRecurringTask}
           onMakeRecurring={makeTaskRecurring}
           onClose={closeTaskModal}
-          onProjectOpen={navigateToProject}
         />
       )}
 
