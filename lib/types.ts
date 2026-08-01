@@ -166,14 +166,14 @@ export function isHabitScheduledOn(habit: Habit, date: Date): boolean {
 export const isoWeekday = (d: Date): number => ((d.getDay() + 6) % 7) + 1
 
 export const TAG_COLORS: Record<string, { label: string; bg: string; text: string }> = {
-  gray:   { label: 'Серый',     bg: 'bg-gray-100   dark:bg-gray-700',    text: 'text-gray-700   dark:text-gray-100'   },
-  red:    { label: 'Красный',   bg: 'bg-red-100    dark:bg-red-900/70',  text: 'text-red-700    dark:text-red-200'    },
-  orange: { label: 'Оранжевый', bg: 'bg-orange-100 dark:bg-orange-900/70', text: 'text-orange-700 dark:text-orange-200' },
-  yellow: { label: 'Жёлтый',    bg: 'bg-yellow-100 dark:bg-yellow-900/70', text: 'text-yellow-700 dark:text-yellow-100' },
-  green:  { label: 'Зелёный',   bg: 'bg-green-100  dark:bg-green-900/70', text: 'text-green-700  dark:text-green-200'  },
-  blue:   { label: 'Синий',     bg: 'bg-blue-100   dark:bg-blue-900/70', text: 'text-blue-700   dark:text-blue-200'   },
-  purple: { label: 'Фиолет.',   bg: 'bg-purple-100 dark:bg-purple-900/70', text: 'text-purple-700 dark:text-purple-200' },
-  pink:   { label: 'Розовый',   bg: 'bg-pink-100   dark:bg-pink-900/70', text: 'text-pink-700   dark:text-pink-200'   },
+  gray:   { label: 'Серый',     bg: 'bg-gray-200   dark:bg-gray-700',   text: 'text-gray-900   dark:text-gray-100'   },
+  red:    { label: 'Красный',   bg: 'bg-red-200    dark:bg-red-800',    text: 'text-red-900    dark:text-red-100'    },
+  orange: { label: 'Оранжевый', bg: 'bg-orange-200 dark:bg-orange-800', text: 'text-orange-900 dark:text-orange-100' },
+  yellow: { label: 'Жёлтый',    bg: 'bg-yellow-200 dark:bg-yellow-700', text: 'text-yellow-900 dark:text-yellow-50'  },
+  green:  { label: 'Зелёный',   bg: 'bg-green-200  dark:bg-green-800',  text: 'text-green-900  dark:text-green-100'  },
+  blue:   { label: 'Синий',     bg: 'bg-blue-200   dark:bg-blue-800',   text: 'text-blue-900   dark:text-blue-100'   },
+  purple: { label: 'Фиолет.',   bg: 'bg-purple-200 dark:bg-purple-800', text: 'text-purple-900 dark:text-purple-100' },
+  pink:   { label: 'Розовый',   bg: 'bg-pink-200   dark:bg-pink-800',   text: 'text-pink-900   dark:text-pink-100'   },
 }
 
 /**
