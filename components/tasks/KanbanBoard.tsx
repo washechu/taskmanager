@@ -4,8 +4,9 @@ import { useState } from 'react'
 import {
   DndContext,
   DragOverlay,
-  PointerSensor,
+  MouseSensor,
   TouchSensor,
+  closestCorners,
   useSensor,
   useSensors,
   type DragEndEvent,
@@ -40,8 +41,8 @@ export function KanbanBoard({
   const [creating, setCreating] = useState(false)
 
   const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
-    useSensor(TouchSensor, { activationConstraint: { delay: 200, tolerance: 8 } })
+    useSensor(MouseSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 120, tolerance: 10 } })
   )
 
   const handleDragStart = ({ active }: DragStartEvent) => {
@@ -73,8 +74,14 @@ export function KanbanBoard({
 
   return (
     <>
-      <DndContext sensors={sensors} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
-        <div className="flex gap-3 overflow-x-auto pb-4 snap-x snap-mandatory md:snap-none">
+      <DndContext
+        sensors={sensors}
+        collisionDetection={closestCorners}
+        onDragStart={handleDragStart}
+        onDragEnd={handleDragEnd}
+        onDragCancel={() => setActiveTask(null)}
+      >
+        <div className={`flex gap-3 overflow-x-auto pb-4 snap-x md:snap-none ${activeTask ? 'snap-none' : 'snap-mandatory'}`}>
           {KANBAN_STATUSES.map(status => (
             <KanbanColumn
               key={status}
@@ -116,7 +123,6 @@ export function KanbanBoard({
           onStopRecurrence={onStopRecurrence}
           onMakeRecurring={onMakeRecurring}
           onClose={() => setSelectedTask(null)}
-          onProjectOpen={onProjectOpen}
         />
       )}
 

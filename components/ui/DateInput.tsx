@@ -15,16 +15,16 @@ interface DateInputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'ty
  * не всегда отдаёт пустое значение через «Сбросить», поэтому даём явную
  * кнопку очистки прямо в поле.
  */
-export function DateInput({ value, onChange, invalid, ...rest }: DateInputProps) {
+export function DateInput({ value, onChange, invalid, className = '', ...rest }: DateInputProps) {
   return (
-    <div className="relative">
+    <div className="relative min-w-0 max-w-full">
       <Input
         {...rest}
         type="date"
         value={value}
         onChange={e => onChange(e.target.value)}
         invalid={invalid}
-        className={value ? 'pr-9' : ''}
+        className={`min-w-0 max-w-full ${value ? 'pr-9' : ''} ${className}`}
       />
       {value && (
         <button

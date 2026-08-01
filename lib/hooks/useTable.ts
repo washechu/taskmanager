@@ -40,8 +40,7 @@ export interface UseTableOptions {
 export interface UseTableResult<T extends { id: string }> {
   items: T[]
   loading: boolean
-  /** Supabase-клиент — для специфических операций (deleteTag вычищает
-   *  ссылки в tasks.tags, например). */
+  /** Supabase-клиент — для специфических операций поверх базового CRUD. */
   supabase: SupabaseClient
   /** Прямой доступ к стейту для редких кейсов (toggleLog в useHabits). */
   setItems: Dispatch<SetStateAction<T[]>>

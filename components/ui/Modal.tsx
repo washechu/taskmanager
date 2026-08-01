@@ -60,10 +60,10 @@ export function Modal({
       className={`fixed inset-0 ${z} flex items-end justify-center bg-black/40 p-0 sm:items-center sm:p-4`}
       onClick={e => dismissable && e.target === e.currentTarget && onClose()}
     >
-      <div className={`app-modal-panel flex w-full flex-col overflow-hidden rounded-t-2xl bg-white shadow-xl dark:bg-gray-900 ${SIZE[size]} sm:rounded-2xl`}>
+      <div className={`app-modal-panel flex min-w-0 w-full max-w-full flex-col overflow-hidden rounded-t-2xl bg-white shadow-xl dark:bg-gray-900 ${SIZE[size]} sm:rounded-2xl`}>
         {title !== undefined && (
           <div className="flex items-center justify-between gap-3 border-b border-gray-100 px-5 py-4 dark:border-gray-800">
-            <h2 className="flex min-w-0 items-center gap-2 truncate text-base font-semibold text-gray-900 dark:text-white">
+            <h2 className="flex min-w-0 items-center gap-2 break-words text-base font-semibold text-gray-900 dark:text-white [overflow-wrap:anywhere]">
               {title}
             </h2>
             <div className="flex flex-shrink-0 items-center gap-1">
@@ -74,7 +74,7 @@ export function Modal({
             </div>
           </div>
         )}
-        <div className="app-modal-body flex-1 overflow-y-auto px-5 pt-4">
+        <div className="app-modal-body min-w-0 flex-1 overflow-x-hidden overflow-y-auto px-5 pt-4">
           {children}
         </div>
       </div>

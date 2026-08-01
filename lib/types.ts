@@ -96,6 +96,22 @@ export interface Tag {
   created_at: string
 }
 
+/**
+ * Фиксированный словарь тегов. Задачи хранят имена тегов, поэтому
+ * сохраняем точные названия из текущего продукта.
+ */
+export const FIXED_TAGS: Tag[] = [
+  { id: 'travel',  name: '✈️ Путешествия', color: 'blue',   scope: 'general', created_at: '' },
+  { id: 'home',    name: '🏠 Дом',          color: 'orange', scope: 'general', created_at: '' },
+  { id: 'charlie', name: '🐶 Чарли',       color: 'green',  scope: 'general', created_at: '' },
+  { id: 'beauty',  name: '💅 Бьюти',        color: 'purple', scope: 'general', created_at: '' },
+  { id: 'health',  name: '💊 Здоровье',     color: 'red',    scope: 'general', created_at: '' },
+  { id: 'finance', name: '💰 Финансы',      color: 'orange', scope: 'general', created_at: '' },
+  { id: 'weekend', name: '😎 Выходные',     color: 'yellow', scope: 'general', created_at: '' },
+  { id: 'shopping',name: '🛍️ Шоппинг',     color: 'purple', scope: 'general', created_at: '' },
+  { id: 'work',    name: '💼 Работа',       color: 'gray',   scope: 'work',    created_at: '' },
+]
+
 // Тип расписания привычки.
 // - daily      — каждый день; weekdays/monthdays игнорируются
 // - weekdays   — по конкретным дням недели (ISO 1=Пн … 7=Вс)

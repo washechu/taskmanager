@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { TaskForm } from './TaskForm'
 import { RecurrenceSetup } from './RecurrenceSetup'
 import { CommentSection } from './CommentSection'
+import { ProjectPickerSheet } from './ProjectPickerSheet'
 import { ConfirmModal } from '@/components/ui/ConfirmModal'
 import { Modal } from '@/components/ui/Modal'
 import { IconButton } from '@/components/ui/IconButton'
@@ -24,14 +25,14 @@ interface TaskModalProps {
   onStopRecurrence?: (recurrenceId: string) => Promise<{ error: unknown }>
   onMakeRecurring?: (taskId: string, recurrence: RecurrenceInput) => Promise<{ error: unknown }>
   onClose: () => void
-  onProjectOpen?: (projectId: string) => void
 }
 
 export function TaskModal({
-  task, projects, currentUser, onUpdate, onDelete, onStopRecurrence, onMakeRecurring, onClose, onProjectOpen,
+  task, projects, currentUser, onUpdate, onDelete, onStopRecurrence, onMakeRecurring, onClose,
 }: TaskModalProps) {
   const [editing, setEditing] = useState(false)
   const [settingRecurrence, setSettingRecurrence] = useState(false)
+  const [projectPickerOpen, setProjectPickerOpen] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [confirmStop, setConfirmStop] = useState(false)
   const { tags: allTags } = useTags()
@@ -62,8 +63,8 @@ export function TaskModal({
   return (
     <Modal
       onClose={onClose}
-      title={settingRecurrence ? 'Повторение' : editing ? 'Редактировать задачу' : task.title}
-      headerActions={!editing && !settingRecurrence && (
+      title={editing ? 'Редактировать задачу' : task.title}
+      headerActions={!editing && (
         <>
           <IconButton size="sm" onClick={() => setEditing(true)} title="Редактировать" aria-label="Редактировать">✏️</IconButton>
           {!task.recurrence_id && (
@@ -72,13 +73,7 @@ export function TaskModal({
         </>
       )}
     >
-      {settingRecurrence ? (
-        <RecurrenceSetup
-          initialDueDate={task.due_date}
-          onSubmit={handleMakeRecurring}
-          onCancel={() => setSettingRecurrence(false)}
-        />
-      ) : editing ? (
+      {editing ? (
         <TaskForm
           initial={task}
           defaultAssignee={currentUser}
@@ -87,7 +82,7 @@ export function TaskModal({
           submitLabel="Сохранить"
         />
       ) : (
-            <div className="space-y-4">
+            <div className="min-w-0 space-y-4 overflow-x-hidden">
               <InviteBlock task={task} currentUser={currentUser} onUpdate={onUpdate} />
 
               {/* Status (clickable, в 1 тап меняется) + context */}
@@ -96,14 +91,38 @@ export function TaskModal({
                   value={task.status}
                   onChange={s => onUpdate(task.id, { status: s })}
                 />
-                <span className="rounded-full bg-gray-100 px-2.5 py-0.5 text-xs text-gray-600 dark:bg-gray-800 dark:text-gray-300">
+                <span className="inline-flex h-10 items-center rounded-full bg-gray-100 px-3.5 text-sm font-medium text-gray-700 dark:bg-gray-800 dark:text-gray-200">
                   {CATEGORIES[task.category].label}
                 </span>
+                {!task.recurrence_id && task.category !== 'family' && onMakeRecurring && (
+                  <button
+                    type="button"
+                    onClick={() => setSettingRecurrence(true)}
+                    className="inline-flex h-10 items-center rounded-full bg-gray-100 px-3.5 text-sm font-medium text-gray-700 outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:bg-gray-800 dark:text-gray-200"
+                  >
+                    Повторение
+                  </button>
+                )}
                 {task.recurrence_id && (
-                  <span className="rounded-full bg-blue-50 px-2.5 py-0.5 text-xs text-blue-700 dark:bg-blue-950 dark:text-blue-300">
-                    🔁 Регулярное
+                  <span className="inline-flex h-10 items-center rounded-full bg-blue-100 px-3.5 text-sm font-medium text-blue-700 dark:bg-blue-950 dark:text-blue-300">
+                    Повторение
                   </span>
                 )}
+                <button
+                  type="button"
+                  onClick={() => setProjectPickerOpen(true)}
+                  className={`inline-flex h-10 max-w-full items-center rounded-full px-3.5 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
+                    task.project_id
+                      ? 'bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300'
+                      : 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-200'
+                  }`}
+                >
+                  <span className="truncate">
+                    {task.project_id
+                      ? `Проект · ${projects.find(project => project.id === task.project_id)?.title ?? '—'}`
+                      : 'Проект'}
+                  </span>
+                </button>
               </div>
 
               {task.recurrence_id && task.status !== 'done' && task.status !== 'cancelled' && (
@@ -127,59 +146,37 @@ export function TaskModal({
                 </div>
               )}
 
-              {!task.recurrence_id && task.category !== 'family' && onMakeRecurring && (
-                <button
-                  type="button"
-                  onClick={() => setSettingRecurrence(true)}
-                  className="text-sm text-blue-600 underline decoration-dotted underline-offset-4 dark:text-blue-400"
-                >
-                  🔁 Сделать регулярной
-                </button>
-              )}
-
               {task.description && (
-                <p className="whitespace-pre-wrap text-sm text-gray-600 dark:text-gray-300">{task.description}</p>
+                <p className="max-w-full whitespace-pre-wrap break-words text-sm text-gray-600 [overflow-wrap:anywhere] dark:text-gray-300">{task.description}</p>
               )}
 
               <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
                 {task.start_date && (
-                  <div>
+                  <div className="min-w-0">
                     <span className="text-xs text-gray-400">Начало</span>
                     <p className="font-medium text-gray-600 dark:text-gray-100">{formatShortDate(task.start_date)}</p>
                   </div>
                 )}
                 {task.due_date && (
-                  <div>
+                  <div className="min-w-0">
                     <span className="text-xs text-gray-400">Дедлайн</span>
                     <p className="font-medium text-gray-600 dark:text-gray-100">{formatShortDate(task.due_date)}</p>
                   </div>
                 )}
                 {task.completed_at && (
-                  <div>
+                  <div className="min-w-0">
                     <span className="text-xs text-gray-400">Закрыто</span>
                     <p className="font-medium text-gray-600 dark:text-gray-100">{formatShortDate(task.completed_at)}</p>
                   </div>
                 )}
                 {task.assignees.length > 0 && (
-                  <div>
+                  <div className="min-w-0">
                     <span className="text-xs text-gray-400">
                       {task.assignees.length > 1 ? 'Участники' : 'Участник'}
                     </span>
-                    <p className="font-medium text-gray-600 dark:text-gray-100">
+                    <p className="break-words font-medium text-gray-600 [overflow-wrap:anywhere] dark:text-gray-100">
                       {task.assignees.map(a => a === 'nick' ? 'Никита' : 'Галочка').join(' + ')}
                     </p>
-                  </div>
-                )}
-                {task.project_id && (
-                  <div>
-                    <span className="text-xs text-gray-400">Проект</span>
-                    <button
-                      onClick={() => onProjectOpen?.(task.project_id!)}
-                      className="block text-left font-medium text-indigo-600 hover:underline dark:text-indigo-400"
-                      disabled={!onProjectOpen}
-                    >
-                      {projects.find(p => p.id === task.project_id)?.title ?? '—'}
-                    </button>
                   </div>
                 )}
               </div>
@@ -187,7 +184,7 @@ export function TaskModal({
               {task.tags.length > 0 && (
                 <div className="flex flex-wrap gap-1.5">
                   {task.tags.map(tag => (
-                    <TagChip key={tag} name={tag} tags={allTags} size="sm" />
+                    <TagChip key={tag} name={tag} tags={allTags} size="md" />
                   ))}
                 </div>
               )}
@@ -197,6 +194,26 @@ export function TaskModal({
           <CommentSection taskId={task.id} currentUser={currentUser} />
         </div>
       )}
+
+      {settingRecurrence && (
+        <Modal onClose={() => setSettingRecurrence(false)} title="Повторение" size="md" layer="confirm">
+          <RecurrenceSetup
+            initialDueDate={task.due_date}
+            onSubmit={handleMakeRecurring}
+            onCancel={() => setSettingRecurrence(false)}
+          />
+        </Modal>
+      )}
+
+      <ProjectPickerSheet
+        open={projectPickerOpen}
+        projects={projects}
+        value={task.project_id}
+        category={task.category}
+        currentUser={currentUser}
+        onChange={projectId => onUpdate(task.id, { project_id: projectId })}
+        onClose={() => setProjectPickerOpen(false)}
+      />
 
       <ConfirmModal
         open={confirmDelete}

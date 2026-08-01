@@ -34,27 +34,27 @@ export function ProjectCard({ project, tasks, onOpen }: ProjectCardProps) {
     <div
       ref={setNodeRef}
       style={style}
-      className="rounded-xl border border-gray-100 bg-white p-3 shadow-sm hover:shadow-md dark:border-gray-800 dark:bg-gray-900"
+      className="min-w-0 rounded-xl border border-gray-100 bg-white p-3 shadow-sm hover:shadow-md dark:border-gray-800 dark:bg-gray-900"
     >
       <div className="flex items-start gap-2">
         <button
           {...attributes}
           {...listeners}
-          className="mt-0.5 cursor-grab touch-none text-gray-400 hover:text-gray-500 active:cursor-grabbing"
+          className="-ml-1 flex h-10 w-10 flex-shrink-0 cursor-grab touch-none select-none items-center justify-center rounded-xl text-lg text-gray-400 hover:bg-gray-100 hover:text-gray-500 active:cursor-grabbing dark:hover:bg-gray-800"
           tabIndex={-1}
         >
           ⠿
         </button>
         <button
           onClick={() => onOpen(project)}
-          className="flex-1 text-left"
+          className="min-w-0 flex-1 text-left"
         >
-          <span className="block line-clamp-2 text-base font-medium leading-snug text-gray-900 hover:text-blue-600 dark:text-gray-100 dark:hover:text-blue-400 md:text-sm">
+          <span className="text-clamp-2 block max-w-full break-words text-base font-medium leading-snug text-gray-900 [overflow-wrap:anywhere] hover:text-blue-600 dark:text-gray-100 dark:hover:text-blue-400 md:text-sm">
             {project.title}
           </span>
           {project.description?.trim() && (
             <span
-              className="mt-1 block line-clamp-2 text-sm text-gray-400 dark:text-gray-500 md:text-xs"
+              className="text-clamp-2 mt-1 block max-w-full break-words text-sm text-gray-400 [overflow-wrap:anywhere] dark:text-gray-500 md:text-xs"
               title={project.description}
             >
               {project.description.trim()}
@@ -64,7 +64,7 @@ export function ProjectCard({ project, tasks, onOpen }: ProjectCardProps) {
       </div>
 
       {/* Meta */}
-      <div className="mt-2 flex flex-wrap items-center gap-1.5 pl-6">
+      <div className="mt-2 flex flex-wrap items-center gap-1.5 pl-10">
         <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-600 dark:bg-gray-800 dark:text-gray-400">
           {CATEGORIES[project.category].label}
         </span>

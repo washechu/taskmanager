@@ -1,7 +1,6 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { useRouter } from 'next/navigation'
 import { startOfDay, isBefore, parseISO, format } from 'date-fns'
 import { ru } from 'date-fns/locale'
 import { useTasks } from '@/lib/hooks/useTasks'
@@ -11,7 +10,6 @@ import { useCurrentUser } from '@/lib/hooks/useCurrentUser'
 import { TagsProvider } from '@/lib/contexts/TagsContext'
 import { TaskModal } from '@/components/tasks/TaskModal'
 import { TaskForm } from '@/components/tasks/TaskForm'
-import { QuickAddTask } from '@/components/tasks/QuickAddTask'
 import { Fab } from '@/components/ui/Fab'
 import { Modal } from '@/components/ui/Modal'
 import { EmptyState } from '@/components/ui/EmptyState'
@@ -32,7 +30,6 @@ const HABIT_BG: Record<string, string> = {
 }
 
 export default function TodayPage() {
-  const router = useRouter()
   const {
     tasks, loading: tasksLoading, createTask,
     stopRecurringTask, makeTaskRecurring, updateTask, deleteTask,
@@ -123,8 +120,6 @@ export default function TodayPage() {
     return () => clearTimeout(t)
   }, [undoState])
 
-  const navigateToProject = (projectId: string) => router.push(`/projects?open=${projectId}`)
-
   const allClear =
     overdueTasks.length === 0 && todayTasks.length === 0 &&
     scheduledHabits.length === 0 && pendingInvites.length === 0
@@ -138,14 +133,6 @@ export default function TodayPage() {
 
       <div className="app-scroll-with-fab flex-1 overflow-auto p-4">
         <div className="mx-auto max-w-2xl">
-          <div className="mb-4">
-            <QuickAddTask
-              assignee={currentUser.assignee}
-              dueDate={todayIso}
-              placeholder="Быстро добавить на сегодня…"
-              onCreate={createTask}
-            />
-          </div>
           {(tasksLoading || habitsLoading) ? (
             <TodaySkeleton />
           ) : allClear ? (
@@ -247,7 +234,6 @@ export default function TodayPage() {
             onStopRecurrence={stopRecurringTask}
             onMakeRecurring={makeTaskRecurring}
             onClose={() => setSelectedTask(null)}
-            onProjectOpen={navigateToProject}
           />
         </TagsProvider>
       )}

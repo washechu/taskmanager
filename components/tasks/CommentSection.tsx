@@ -30,7 +30,7 @@ export function CommentSection({ taskId, currentUser }: CommentSectionProps) {
   const userCount = comments.filter(c => c.kind === 'user').length
 
   return (
-    <div className="mt-4">
+    <div className="mt-4 min-w-0">
       <h4 className="mb-3 text-sm font-semibold text-gray-900 dark:text-gray-100">
         Комментарии {userCount > 0 && `(${userCount})`}
       </h4>
@@ -46,10 +46,10 @@ export function CommentSection({ taskId, currentUser }: CommentSectionProps) {
               return (
                 <div
                   key={comment.id}
-                  className="flex items-start gap-2 pl-9 text-xs italic text-gray-400 dark:text-gray-500"
+                  className="flex min-w-0 items-start gap-2 pl-9 text-xs italic text-gray-400 dark:text-gray-500"
                 >
                   <span className="opacity-50">⤷</span>
-                  <span className="flex-1">
+                  <span className="min-w-0 flex-1 break-words [overflow-wrap:anywhere]">
                     <b className="font-medium not-italic">
                       {ASSIGNEES[comment.author].label}
                     </b>{' '}
@@ -63,11 +63,11 @@ export function CommentSection({ taskId, currentUser }: CommentSectionProps) {
             }
 
             return (
-              <div key={comment.id} className="flex gap-2">
+              <div key={comment.id} className="flex min-w-0 gap-2">
                 <div className="mt-0.5 flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full bg-blue-100 text-xs font-bold text-blue-700 dark:bg-blue-900 dark:text-blue-300">
                   {comment.author === 'nick' ? 'Н' : 'Г'}
                 </div>
-                <div className="flex-1 rounded-lg bg-gray-50 p-2.5 dark:bg-gray-800">
+                <div className="min-w-0 flex-1 rounded-lg bg-gray-50 p-2.5 dark:bg-gray-800">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-medium text-gray-600 dark:text-gray-300">
                       {ASSIGNEES[comment.author].label}
@@ -86,7 +86,7 @@ export function CommentSection({ taskId, currentUser }: CommentSectionProps) {
                       )}
                     </div>
                   </div>
-                  <p className="mt-1 whitespace-pre-wrap text-sm text-gray-600 dark:text-gray-300">
+                  <p className="mt-1 max-w-full whitespace-pre-wrap break-words text-sm text-gray-600 [overflow-wrap:anywhere] dark:text-gray-300">
                     {comment.text}
                   </p>
                 </div>
@@ -96,11 +96,12 @@ export function CommentSection({ taskId, currentUser }: CommentSectionProps) {
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="mt-3 flex gap-2">
+      <form onSubmit={handleSubmit} className="mt-3 flex min-w-0 gap-2">
         <Input
           value={text}
           onChange={e => setText(e.target.value)}
           placeholder="Написать комментарий..."
+          className="min-w-0"
         />
         <Button type="submit" disabled={!text.trim() || submitting} className="flex-shrink-0">→</Button>
       </form>

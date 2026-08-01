@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import {
-  DndContext, DragOverlay, PointerSensor, TouchSensor,
+  DndContext, DragOverlay, MouseSensor, TouchSensor, closestCorners,
   useSensor, useSensors, useDroppable, type DragEndEvent, type DragStartEvent,
 } from '@dnd-kit/core'
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
@@ -67,8 +67,8 @@ export function ProjectKanban({ projects, tasks, onMove, onProjectOpen }: Projec
   const [activeProject, setActiveProject] = useState<Project | null>(null)
 
   const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
-    useSensor(TouchSensor, { activationConstraint: { delay: 200, tolerance: 8 } })
+    useSensor(MouseSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 120, tolerance: 10 } })
   )
 
   const handleDragStart = ({ active }: DragStartEvent) => {
@@ -89,8 +89,8 @@ export function ProjectKanban({ projects, tasks, onMove, onProjectOpen }: Projec
   }
 
   return (
-    <DndContext sensors={sensors} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
-      <div className="flex gap-3 overflow-x-auto pb-4 snap-x snap-mandatory md:snap-none">
+    <DndContext sensors={sensors} collisionDetection={closestCorners} onDragStart={handleDragStart} onDragEnd={handleDragEnd} onDragCancel={() => setActiveProject(null)}>
+      <div className={`flex gap-3 overflow-x-auto pb-4 snap-x md:snap-none ${activeProject ? 'snap-none' : 'snap-mandatory'}`}>
         {KANBAN_STATUSES.map(status => (
           <ProjectColumn
             key={status}

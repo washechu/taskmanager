@@ -6,6 +6,7 @@ import { useTags } from '@/lib/hooks/useTags'
 import { TagChip } from '@/components/ui/TagChip'
 import { Select } from '@/components/ui/Select'
 import { Modal } from '@/components/ui/Modal'
+import { ChoiceSheet } from '@/components/ui/ChoiceSheet'
 
 export interface TaskFilterState {
   category: Category | 'all'
@@ -33,7 +34,8 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 
 export function TaskFilters({ filters, onChange }: TaskFiltersProps) {
   const { tags: allTags } = useTags()
-  const [filtersOpen, setFiltersOpen] = useState(false)
+  const [tagsOpen, setTagsOpen] = useState(false)
+  const [contextOpen, setContextOpen] = useState(false)
 
   const set = <K extends keyof TaskFilterState>(key: K, value: TaskFilterState[K]) =>
     onChange({ ...filters, [key]: value })
@@ -61,19 +63,20 @@ export function TaskFilters({ filters, onChange }: TaskFiltersProps) {
       ? true
       : tag.scope === (filters.category === 'work' ? 'work' : 'general'),
   )
+  const categoryLabel = filters.category === 'all'
+    ? 'Все контексты'
+    : CATEGORIES[filters.category].label
 
   return (
     <div className="flex flex-wrap items-center gap-2 py-3">
-      <Select
-        value={filters.category}
-        onChange={event => handleCategoryChange(event.target.value as Category | 'all')}
+      <button
+        type="button"
+        onClick={() => setContextOpen(true)}
         aria-label="Контекст"
+        className="flex h-12 items-center rounded-2xl border border-gray-200 bg-white px-4 text-base text-gray-700 outline-none transition-colors hover:bg-gray-50 focus-visible:ring-2 focus-visible:ring-blue-500 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200 dark:hover:bg-gray-800"
       >
-        <option value="all">Все контексты</option>
-        {Object.entries(CATEGORIES).map(([key, value]) => (
-          <option key={key} value={key}>{value.icon} {value.label}</option>
-        ))}
-      </Select>
+        {categoryLabel}
+      </button>
 
       {!isAutoScoped && (
         <Field label="Участник">
@@ -89,10 +92,10 @@ export function TaskFilters({ filters, onChange }: TaskFiltersProps) {
       {visibleTags.length > 0 && (
         <button
           type="button"
-          onClick={() => setFiltersOpen(true)}
-          className="flex h-10 items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 text-sm text-gray-600 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300"
+          onClick={() => setTagsOpen(true)}
+          className="flex h-12 items-center gap-2 rounded-2xl border border-gray-200 bg-white px-4 text-base text-gray-700 outline-none transition-colors hover:bg-gray-50 focus-visible:ring-2 focus-visible:ring-blue-500 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200 dark:hover:bg-gray-800"
         >
-          Фильтры
+          Теги
           {filters.tags.length > 0 && (
             <span className="rounded-full bg-blue-100 px-1.5 text-xs font-medium text-blue-700 dark:bg-blue-950 dark:text-blue-300">
               {filters.tags.length}
@@ -101,16 +104,31 @@ export function TaskFilters({ filters, onChange }: TaskFiltersProps) {
         </button>
       )}
 
-      {filtersOpen && (
-        <Modal onClose={() => setFiltersOpen(false)} title="Фильтры" size="sm">
+      <ChoiceSheet
+        open={contextOpen}
+        title="Контекст"
+        value={filters.category}
+        options={[
+          { value: 'all', label: 'Все контексты' },
+          ...Object.entries(CATEGORIES).map(([value, category]) => ({
+            value: value as Category,
+            label: category.label,
+          })),
+        ]}
+        onChange={handleCategoryChange}
+        onClose={() => setContextOpen(false)}
+      />
+
+      {tagsOpen && (
+        <Modal onClose={() => setTagsOpen(false)} title="Теги" size="md" layer="confirm">
           <div className="space-y-3">
-            <p className={LABEL_CLASS}>Теги</p>
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap gap-2">
               {visibleTags.map(tag => (
               <TagChip
                 key={tag.id}
                 name={tag.name}
                 color={tag.color}
+                size="md"
                 selected={filters.tags.includes(tag.name)}
                 onClick={() => toggleTag(tag.name)}
               />
