@@ -253,6 +253,7 @@ function InviteBlock({
   const [responding, setResponding] = useState<InviteResponse | null>(null)
   const [responseError, setResponseError] = useState<string | null>(null)
   const isInviter = task.invited_by === currentUser
+  const isTaskActive = task.status === 'todo' || task.status === 'in_progress'
   const otherParticipant = task.assignees.find(a => a !== task.invited_by) ?? null
 
   const respond = async (response: InviteResponse) => {
@@ -262,13 +263,24 @@ function InviteBlock({
     const result = await onRespond(task.id, response, currentUser)
     if (result.error) {
       console.error('Invite response failed:', result.error)
-      setResponseError('Не удалось сохранить ответ. Попробуй ещё раз.')
+      setResponseError(
+        result.error instanceof Error && result.error.message === 'task is not active'
+          ? 'Задача уже завершена или остановлена.'
+          : 'Не удалось сохранить ответ. Попробуй ещё раз.',
+      )
     }
     setResponding(null)
   }
 
   // Pending — поверх всего
   if (task.invite_status === 'pending') {
+    if (!isTaskActive) {
+      return (
+        <div className="rounded-xl border border-gray-200 bg-gray-50 p-3 text-sm text-gray-600 dark:border-gray-700 dark:bg-gray-800/40 dark:text-gray-300">
+          Задача уже завершена или остановлена — ответ больше не требуется.
+        </div>
+      )
+    }
     if (isInviter) {
       return (
         <div className="rounded-xl border border-blue-200 bg-blue-50 p-3 text-sm text-blue-900 dark:border-blue-900 dark:bg-blue-950/40 dark:text-blue-100">
@@ -297,7 +309,7 @@ function InviteBlock({
 
   // Финальный статус — accepted / tentative
   if (task.invite_status === 'accepted' || task.invite_status === 'tentative') {
-    const canSwitch = !isInviter
+    const canSwitch = !isInviter && isTaskActive
     return (
       <div className="rounded-xl border border-gray-200 bg-gray-50 p-3 text-sm dark:border-gray-700 dark:bg-gray-800/40 md:flex md:items-center md:justify-between md:gap-3">
         <p className="text-gray-900 dark:text-gray-100">

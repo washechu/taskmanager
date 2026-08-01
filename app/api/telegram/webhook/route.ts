@@ -293,6 +293,22 @@ async function handleInviteCallback(
   // RPC возвращает { ok, error? } — проверим бизнес-логику
   const rpcResult = data as { ok: boolean; error?: string } | null
   if (rpcResult && rpcResult.ok === false) {
+    if (rpcResult.error === 'task is not active') {
+      const closedMessage = 'Задача уже завершена или остановлена'
+      await answerCallback(cb.id, closedMessage)
+
+      // Старое Telegram-сообщение всё ещё может содержать callback-кнопки.
+      // После первого нажатия заменяем его статичным итогом без клавиатуры.
+      const { data: task } = await supabase
+        .from('tasks').select('title').eq('id', taskId).maybeSingle()
+      const editResult: TgResult = await editMessage(
+        chatId, messageId,
+        `⏹ ${closedMessage}\n\n<b>${escapeHtml(task?.title ?? '')}</b>`,
+      )
+      await logTelegram(supabase, { assignee: responder, kind: 'invite_reply', result: editResult })
+      return
+    }
+
     await answerCallback(cb.id, rpcResult.error ?? 'Не удалось ответить')
     return
   }

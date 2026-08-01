@@ -86,6 +86,7 @@ export default function TodayPage() {
     if (!currentUser.assignee) return []
     return tasks
       .filter(t =>
+        (t.status === 'todo' || t.status === 'in_progress') &&
         t.invite_status === 'pending' &&
         t.invited_by !== null &&
         t.invited_by !== currentUser.assignee &&
