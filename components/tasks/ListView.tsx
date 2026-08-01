@@ -10,7 +10,7 @@ import { dueStatus, dueIcon } from '@/lib/dueStatus'
 import { formatRelativeDate } from '@/lib/dates'
 import { isArchivedTask, ARCHIVE_DAYS } from '@/lib/archive'
 import {
-  STATUSES, STATUS_ORDER, type Status, type Task, type Project,
+  STATUSES, type Status, type Task, type Project,
 } from '@/lib/types'
 
 type SortKey = 'title' | 'status' | 'due_date' | 'assignee' | 'project'
@@ -21,7 +21,6 @@ interface ListViewProps {
   tasks: Task[]
   projects: Project[]
   onTaskOpen: (task: Task) => void
-  onStatusChange: (id: string, status: Status) => void
 }
 
 const STATUS_RANK: Record<Status, number> = {
@@ -34,7 +33,7 @@ const SLICE_OPTIONS = [
   { value: 'all'   as const, label: 'Все'     },
 ]
 
-export function ListView({ tasks, projects, onTaskOpen, onStatusChange }: ListViewProps) {
+export function ListView({ tasks, projects, onTaskOpen }: ListViewProps) {
   const [sortKey, setSortKey] = useState<SortKey>('due_date')
   const [sortDir, setSortDir] = useState<SortDir>('asc')
   const [slice, setSlice] = useState<Slice>('all')
@@ -187,15 +186,9 @@ export function ListView({ tasks, projects, onTaskOpen, onStatusChange }: ListVi
                     </button>
                   </td>
                   <td className="px-3 py-2">
-                    <select
-                      value={task.status}
-                      onChange={e => onStatusChange(task.id, e.target.value as Status)}
-                      className="rounded-md border border-gray-200 bg-transparent px-1.5 py-0.5 text-xs dark:border-gray-700"
-                    >
-                      {STATUS_ORDER.map(s => (
-                        <option key={s} value={s}>{STATUSES[s].label}</option>
-                      ))}
-                    </select>
+                    <span className="inline-flex rounded-full bg-gray-100 px-2.5 py-1 text-xs font-medium text-gray-600 dark:bg-gray-800 dark:text-gray-300">
+                      {STATUSES[task.status].label}
+                    </span>
                   </td>
                   <td className="hidden px-3 py-2 text-sm text-gray-400 md:table-cell">
                     {project?.title ?? '—'}

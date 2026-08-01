@@ -95,7 +95,7 @@ export default function LoginPage() {
     <div className="flex min-h-[var(--app-viewport-height)] flex-col items-center justify-center bg-gray-50 px-4 pt-[var(--app-safe-top)] pb-[var(--app-safe-bottom)] dark:bg-gray-950">
       <div className="w-full max-w-sm">
         <div className="mb-8 text-center">
-          <h1 className="text-3xl font-bold text-gray-900 dark:text-white">Планировщик</h1>
+          <h1 className="text-3xl font-bold text-gray-900 dark:text-white">Секретарь Галина</h1>
           <p className="mt-1 text-sm text-gray-400 dark:text-gray-500">
             {mode === 'login' ? 'Персональный таск-менеджер' : 'Сброс пароля'}
           </p>
@@ -105,7 +105,7 @@ export default function LoginPage() {
           <div className="rounded-2xl bg-white p-8 text-center shadow-sm dark:bg-gray-900">
             <div className="mx-auto h-6 w-6 animate-spin rounded-full border-2 border-blue-200 border-t-blue-600" />
             <p className="mt-3 text-sm text-gray-500 dark:text-gray-400">
-              {telegramLoading ? 'Входим через Telegram…' : 'Открываем планировщик…'}
+              {telegramLoading ? 'Входим через Telegram…' : 'Открываем секретаря…'}
             </p>
           </div>
         ) : mode === 'login' ? (

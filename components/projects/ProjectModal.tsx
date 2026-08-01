@@ -229,7 +229,7 @@ export function ProjectModal({ project, tasks, currentUser, onUpdate, onDelete, 
                 {onCreateTask && (
                   <button
                     onClick={() => onCreateTask(project.id)}
-                    className="mt-3 w-full rounded-lg border border-dashed border-blue-300 px-3 py-2 text-xs font-medium text-blue-600 transition-colors hover:border-blue-500 hover:bg-blue-50 dark:border-blue-800 dark:text-blue-400 dark:hover:bg-blue-950/40"
+                    className="mt-4 flex min-h-12 w-full items-center justify-center rounded-xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 dark:bg-blue-600 dark:hover:bg-blue-500 dark:focus-visible:ring-offset-gray-900"
                   >
                     + Создать задачу в проекте
                   </button>

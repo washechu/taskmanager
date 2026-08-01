@@ -4,14 +4,14 @@ import './globals.css'
 import { TelegramProvider } from '@/components/telegram/TelegramProvider'
 
 export const metadata: Metadata = {
-  title: 'Планировщик',
-  description: 'Персональный планировщик Никиты и Галочки',
+  title: 'Секретарь Галина',
+  description: 'Персональный секретарь Никиты и Галочки',
   manifest: '/manifest.json',
-  applicationName: 'Планировщик',
+  applicationName: 'Секретарь Галина',
   appleWebApp: {
     capable: true,
     statusBarStyle: 'black-translucent',
-    title: 'Планировщик',
+    title: 'Секретарь Галина',
   },
   icons: {
     icon: [

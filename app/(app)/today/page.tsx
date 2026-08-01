@@ -32,7 +32,7 @@ const HABIT_BG: Record<string, string> = {
 export default function TodayPage() {
   const {
     tasks, loading: tasksLoading, createTask,
-    stopRecurringTask, makeTaskRecurring, updateTask, deleteTask,
+    stopRecurringTask, makeTaskRecurring, updateTask, deleteTask, respondToInvite,
   } = useTasks()
   const { projects } = useProjects()
   const { habits, logs, loading: habitsLoading, toggleLog } = useHabits()
@@ -40,6 +40,13 @@ export default function TodayPage() {
   // Audit-комментарии пишет DB-триггер trg_audit_task_changes (м.027).
   const [selectedTask, setSelectedTask] = useState<Task | null>(null)
   const [creating, setCreating] = useState(false)
+  const selectedTaskId = selectedTask?.id
+
+  useEffect(() => {
+    if (!selectedTaskId) return
+    const freshTask = tasks.find(task => task.id === selectedTaskId)
+    if (freshTask) setSelectedTask(freshTask)
+  }, [tasks, selectedTaskId])
 
   const today = useMemo(() => startOfDay(new Date()), [])
   const todayIso = format(today, 'yyyy-MM-dd')
@@ -227,7 +234,12 @@ export default function TodayPage() {
             currentUser={currentUser.assignee ?? 'nick'}
             onUpdate={async (id, updates) => {
               const result = await updateTask(id, updates)
-              setSelectedTask(prev => prev ? { ...prev, ...updates } : null)
+              if (!result.error) setSelectedTask(prev => prev ? { ...prev, ...updates } : null)
+              return result
+            }}
+            onRespondToInvite={async (id, response, actor) => {
+              const result = await respondToInvite(id, response, actor)
+              if (result.data) setSelectedTask(result.data)
               return result
             }}
             onDelete={deleteTask}

@@ -70,7 +70,7 @@ export function Navigation() {
       {/* Desktop sidebar */}
       <nav className="hidden md:flex md:w-60 md:flex-col md:border-r md:border-gray-200 md:bg-white md:dark:bg-gray-900 md:dark:border-gray-800">
         <div className="flex h-16 items-center px-6">
-          <span className="text-lg font-bold text-gray-900 dark:text-white">Планировщик</span>
+          <span className="text-lg font-bold text-gray-900 dark:text-white">Секретарь Галина</span>
         </div>
         <div className="flex flex-1 flex-col gap-0.5 px-3 py-2">
           {links.map(link => {
@@ -133,14 +133,13 @@ export function Navigation() {
             <Link
               key={link.href}
               href={link.href}
-              className={`flex flex-1 flex-col items-center justify-center gap-0.5 py-2 text-xs font-medium transition-colors ${
+              className={`flex flex-1 items-center justify-center px-1 py-2 text-sm font-medium transition-colors ${
                 active
                   ? 'text-blue-700 dark:text-blue-400'
                   : 'text-gray-400 dark:text-gray-500'
               }`}
               style={{ minHeight: 56 }}
             >
-              <span className="text-lg leading-none">{link.icon}</span>
               {link.label}
             </Link>
           )
