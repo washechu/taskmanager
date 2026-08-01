@@ -2,7 +2,6 @@
 
 import { useState } from 'react'
 import { useDroppable } from '@dnd-kit/core'
-import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { TaskCard } from './TaskCard'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { STATUSES, type Status, type Task } from '@/lib/types'
@@ -25,14 +24,13 @@ interface KanbanColumnProps {
   projects: Project[]
   onTaskOpen: (task: Task) => void
   onProjectOpen: (projectId: string) => void
-  onAddTask: (status: Status) => void
 }
 
 export function KanbanColumn({
   status, tasks, projects,
-  onTaskOpen, onProjectOpen, onAddTask,
+  onTaskOpen, onProjectOpen,
 }: KanbanColumnProps) {
-  const { setNodeRef, isOver } = useDroppable({ id: status })
+  const { setNodeRef, isOver } = useDroppable({ id: status, data: { status } })
   const [showArchive, setShowArchive] = useState(false)
 
   // Архив есть только в «Готово». В остальных колонках задачи не done — фильтр noop.
@@ -44,7 +42,12 @@ export function KanbanColumn({
   const sortedTasks = visibleTasks
 
   return (
-    <div className="flex w-[85vw] max-w-[18rem] flex-shrink-0 snap-start flex-col rounded-xl border border-gray-200 bg-gray-50/50 dark:border-gray-800 dark:bg-gray-950/50 md:w-72">
+    <div
+      ref={setNodeRef}
+      className={`flex w-[85vw] max-w-[18rem] flex-shrink-0 snap-start flex-col rounded-xl border border-gray-200 bg-gray-50/50 transition-colors dark:border-gray-800 dark:bg-gray-950/50 md:w-72 ${
+        isOver ? 'ring-2 ring-blue-400 dark:ring-blue-600' : ''
+      }`}
+    >
       {/* Column header */}
       <div className={`flex items-center justify-between rounded-t-xl border-b px-3 py-2.5 ${headerColors[status]}`}>
         <div className="flex items-center gap-2">
@@ -55,36 +58,24 @@ export function KanbanColumn({
             {sortedTasks.length}
           </span>
         </div>
-        {status === 'todo' && (
-          <button
-            onClick={() => onAddTask(status)}
-            className="rounded-md p-1 text-gray-400 hover:bg-white/60 hover:text-gray-600 dark:hover:bg-gray-900/60"
-            title="Добавить задачу"
-          >
-            +
-          </button>
-        )}
       </div>
 
       {/* Tasks */}
       <div
-        ref={setNodeRef}
         className={`flex flex-1 flex-col gap-2 p-2 transition-colors ${
           isOver ? 'bg-blue-50/50 dark:bg-blue-950/20' : ''
         }`}
         style={{ minHeight: 120 }}
       >
-        <SortableContext items={sortedTasks.map(t => t.id)} strategy={verticalListSortingStrategy}>
-          {sortedTasks.map(task => (
-            <TaskCard
-              key={task.id}
-              task={task}
-              projects={projects}
-              onOpen={onTaskOpen}
-              onProjectOpen={onProjectOpen}
-            />
-          ))}
-        </SortableContext>
+        {sortedTasks.map(task => (
+          <TaskCard
+            key={task.id}
+            task={task}
+            projects={projects}
+            onOpen={onTaskOpen}
+            onProjectOpen={onProjectOpen}
+          />
+        ))}
 
         {sortedTasks.length === 0 && archived.length === 0 && (
           <EmptyState text="Задач нет" />

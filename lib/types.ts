@@ -3,6 +3,7 @@ export type Priority = 'high' | 'medium' | 'low'
 export type Category = 'personal' | 'family' | 'work'
 export type TagScope = 'general' | 'work'
 export type Assignee = 'nick' | 'galya'
+export type InviteResponse = 'accept' | 'tentative' | 'decline' | 'withdraw'
 export type RecurrenceScheduleType = 'daily' | 'weekdays' | 'monthdays'
 
 export interface RecurrenceInput {
@@ -165,14 +166,14 @@ export function isHabitScheduledOn(habit: Habit, date: Date): boolean {
 export const isoWeekday = (d: Date): number => ((d.getDay() + 6) % 7) + 1
 
 export const TAG_COLORS: Record<string, { label: string; bg: string; text: string }> = {
-  gray:   { label: 'Серый',     bg: 'bg-gray-100   dark:bg-gray-800',   text: 'text-gray-700   dark:text-gray-300'   },
-  red:    { label: 'Красный',   bg: 'bg-red-100    dark:bg-red-950',    text: 'text-red-700    dark:text-red-300'    },
-  orange: { label: 'Оранжевый', bg: 'bg-orange-100 dark:bg-orange-950', text: 'text-orange-700 dark:text-orange-300' },
-  yellow: { label: 'Жёлтый',    bg: 'bg-yellow-100 dark:bg-yellow-950', text: 'text-yellow-700 dark:text-yellow-300' },
-  green:  { label: 'Зелёный',   bg: 'bg-green-100  dark:bg-green-950',  text: 'text-green-700  dark:text-green-300'  },
-  blue:   { label: 'Синий',     bg: 'bg-blue-100   dark:bg-blue-950',   text: 'text-blue-700   dark:text-blue-300'   },
-  purple: { label: 'Фиолет.',   bg: 'bg-purple-100 dark:bg-purple-950', text: 'text-purple-700 dark:text-purple-300' },
-  pink:   { label: 'Розовый',   bg: 'bg-pink-100   dark:bg-pink-950',   text: 'text-pink-700   dark:text-pink-300'   },
+  gray:   { label: 'Серый',     bg: 'bg-gray-100   dark:bg-gray-700',    text: 'text-gray-700   dark:text-gray-100'   },
+  red:    { label: 'Красный',   bg: 'bg-red-100    dark:bg-red-900/70',  text: 'text-red-700    dark:text-red-200'    },
+  orange: { label: 'Оранжевый', bg: 'bg-orange-100 dark:bg-orange-900/70', text: 'text-orange-700 dark:text-orange-200' },
+  yellow: { label: 'Жёлтый',    bg: 'bg-yellow-100 dark:bg-yellow-900/70', text: 'text-yellow-700 dark:text-yellow-100' },
+  green:  { label: 'Зелёный',   bg: 'bg-green-100  dark:bg-green-900/70', text: 'text-green-700  dark:text-green-200'  },
+  blue:   { label: 'Синий',     bg: 'bg-blue-100   dark:bg-blue-900/70', text: 'text-blue-700   dark:text-blue-200'   },
+  purple: { label: 'Фиолет.',   bg: 'bg-purple-100 dark:bg-purple-900/70', text: 'text-purple-700 dark:text-purple-200' },
+  pink:   { label: 'Розовый',   bg: 'bg-pink-100   dark:bg-pink-900/70', text: 'text-pink-700   dark:text-pink-200'   },
 }
 
 /**

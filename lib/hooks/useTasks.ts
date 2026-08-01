@@ -2,12 +2,12 @@
 
 import { useCallback } from 'react'
 import { useTable } from './useTable'
-import type { Assignee, RecurrenceInput, Task, Status } from '@/lib/types'
+import type { Assignee, InviteResponse, RecurrenceInput, Task, Status } from '@/lib/types'
 
 type NewTask = Omit<Task, 'id' | 'created_at' | 'updated_at' | 'completed_at'>
 
 export function useTasks() {
-  const { items, loading, fetchAll, insert, update, remove, supabase } =
+  const { items, loading, fetchAll, insert, update, remove, supabase, setItems } =
     useTable<Task>('tasks', { orderBy: { column: 'created_at', ascending: false } })
 
   const createTask = useCallback(async (task: NewTask) => {
@@ -30,6 +30,32 @@ export function useTasks() {
 
   const deleteTask = useCallback((id: string) => remove(id), [remove])
   const moveTask = useCallback((id: string, status: Status) => updateTask(id, { status }), [updateTask])
+
+  const respondToInvite = useCallback(async (
+    taskId: string,
+    response: InviteResponse,
+    actor: Assignee,
+  ): Promise<{ data: Task | null; error: unknown }> => {
+    const { data, error } = await supabase.rpc('respond_to_invite_rpc', {
+      p_task_id: taskId,
+      p_response: response,
+      p_actor: actor,
+    })
+
+    if (error) {
+      await fetchAll()
+      return { data: null, error }
+    }
+
+    const result = data as { ok?: boolean; error?: string; task?: Task } | null
+    if (!result?.ok || !result.task) {
+      await fetchAll()
+      return { data: null, error: new Error(result?.error ?? 'Не удалось сохранить ответ') }
+    }
+
+    setItems(prev => prev.map(task => task.id === taskId ? result.task! : task))
+    return { data: result.task, error: null }
+  }, [supabase, fetchAll, setItems])
 
   const createRecurringTask = useCallback(async (
     task: NewTask,
@@ -77,6 +103,6 @@ export function useTasks() {
 
   return {
     tasks: items, loading, fetchAll, createTask, createRecurringTask, stopRecurringTask, makeTaskRecurring,
-    updateTask, deleteTask, moveTask,
+    updateTask, deleteTask, moveTask, respondToInvite,
   }
 }

@@ -1,9 +1,9 @@
 'use client'
 
-import { useSortable } from '@dnd-kit/sortable'
+import { useDraggable } from '@dnd-kit/core'
 import { CSS } from '@dnd-kit/utilities'
 import { TagChip } from '@/components/ui/TagChip'
-import { CATEGORIES, ASSIGNEES, type Task, type Status } from '@/lib/types'
+import { CATEGORIES, ASSIGNEES, type Task } from '@/lib/types'
 import type { Project } from '@/lib/types'
 import { useTags } from '@/lib/hooks/useTags'
 import { dueStatus, dueIcon } from '@/lib/dueStatus'
@@ -14,20 +14,18 @@ interface TaskCardProps {
   task: Task
   projects: Project[]
   onOpen: (task: Task) => void
-  // Kept for backwards compat with KanbanBoard — not used anymore on card itself
-  onStatusChange?: (id: string, status: Status) => void
   onProjectOpen?: (projectId: string) => void
 }
 
 export function TaskCard({ task, projects, onOpen, onProjectOpen }: TaskCardProps) {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+  const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
     id: task.id,
+    data: { status: task.status },
   })
   const { tags: allTags } = useTags()
 
   const style = {
     transform: CSS.Transform.toString(transform),
-    transition,
     opacity: isDragging ? 0.5 : 1,
   }
 

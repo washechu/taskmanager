@@ -14,13 +14,14 @@ import { CATEGORIES, ASSIGNEES } from '@/lib/types'
 import { useTags } from '@/lib/hooks/useTags'
 import { computeTaskStats, formatDays } from '@/lib/taskStats'
 import { formatShortDate } from '@/lib/dates'
-import type { Task, Project, Assignee, RecurrenceInput } from '@/lib/types'
+import type { Task, Project, Assignee, InviteResponse, RecurrenceInput } from '@/lib/types'
 
 interface TaskModalProps {
   task: Task
   projects: Project[]
   currentUser: Assignee
   onUpdate: (id: string, updates: Partial<Task>) => Promise<{ error: unknown }>
+  onRespondToInvite: (id: string, response: InviteResponse, actor: Assignee) => Promise<{ data: Task | null; error: unknown }>
   onDelete: (id: string) => Promise<{ error: unknown }>
   onStopRecurrence?: (recurrenceId: string) => Promise<{ error: unknown }>
   onMakeRecurring?: (taskId: string, recurrence: RecurrenceInput) => Promise<{ error: unknown }>
@@ -28,7 +29,7 @@ interface TaskModalProps {
 }
 
 export function TaskModal({
-  task, projects, currentUser, onUpdate, onDelete, onStopRecurrence, onMakeRecurring, onClose,
+  task, projects, currentUser, onUpdate, onRespondToInvite, onDelete, onStopRecurrence, onMakeRecurring, onClose,
 }: TaskModalProps) {
   const [editing, setEditing] = useState(false)
   const [settingRecurrence, setSettingRecurrence] = useState(false)
@@ -83,7 +84,7 @@ export function TaskModal({
         />
       ) : (
             <div className="min-w-0 space-y-4 overflow-x-hidden">
-              <InviteBlock task={task} currentUser={currentUser} onUpdate={onUpdate} />
+              <InviteBlock task={task} currentUser={currentUser} onRespond={onRespondToInvite} />
 
               {/* Status (clickable, в 1 тап меняется) + context */}
               <div className="flex flex-wrap items-center gap-2">
@@ -243,35 +244,41 @@ export function TaskModal({
  *   • Иначе не рендерим ничего
  */
 function InviteBlock({
-  task, currentUser, onUpdate,
+  task, currentUser, onRespond,
 }: {
   task: Task
   currentUser: Assignee
-  onUpdate: (id: string, updates: Partial<Task>) => Promise<{ error: unknown }>
+  onRespond: (id: string, response: InviteResponse, actor: Assignee) => Promise<{ data: Task | null; error: unknown }>
 }) {
+  const [responding, setResponding] = useState<InviteResponse | null>(null)
+  const [responseError, setResponseError] = useState<string | null>(null)
   const isInviter = task.invited_by === currentUser
   const otherParticipant = task.assignees.find(a => a !== task.invited_by) ?? null
+
+  const respond = async (response: InviteResponse) => {
+    if (responding) return
+    setResponding(response)
+    setResponseError(null)
+    const result = await onRespond(task.id, response, currentUser)
+    if (result.error) {
+      console.error('Invite response failed:', result.error)
+      setResponseError('Не удалось сохранить ответ. Попробуй ещё раз.')
+    }
+    setResponding(null)
+  }
 
   // Pending — поверх всего
   if (task.invite_status === 'pending') {
     if (isInviter) {
-      const withdraw = () => {
-        // Отзыв = инициатор остаётся один, invite_status='none', задача → «приостановлено».
-        // Audit-коммент пишется DB-триггером trg_audit_task_changes (м.027).
-        if (!task.invited_by) return
-        onUpdate(task.id, { invite_status: 'none', assignees: [task.invited_by], status: 'paused' })
-      }
       return (
-        <div className="flex items-center justify-between gap-3 rounded-xl border border-blue-200 bg-blue-50 p-3 text-sm text-blue-900 dark:border-blue-900 dark:bg-blue-950/40 dark:text-blue-100">
-          <span>⏳ Ждём ответа от <b>{otherParticipant ? ASSIGNEES[otherParticipant].label : '…'}</b></span>
-          <InviteAction onClick={withdraw} title="Отозвать" tone="danger" compact>↩️</InviteAction>
+        <div className="rounded-xl border border-blue-200 bg-blue-50 p-3 text-sm text-blue-900 dark:border-blue-900 dark:bg-blue-950/40 dark:text-blue-100">
+          <div className="flex items-center justify-between gap-3">
+            <span>⏳ Ждём ответа от <b>{otherParticipant ? ASSIGNEES[otherParticipant].label : '…'}</b></span>
+            <InviteAction onClick={() => void respond('withdraw')} title="Отозвать" tone="danger" compact disabled={!!responding}>↩️</InviteAction>
+          </div>
+          {responseError && <p className="mt-2 text-xs text-red-600 dark:text-red-400">{responseError}</p>}
         </div>
       )
-    }
-    const decline = () => {
-      // Отклонить = задача возвращается одному invited_by, invite_status='none', статус → «приостановлено».
-      if (!task.invited_by) return
-      onUpdate(task.id, { invite_status: 'none', assignees: [task.invited_by], status: 'paused' })
     }
     return (
       <div className="rounded-xl border border-blue-200 bg-blue-50 p-3 dark:border-blue-900 dark:bg-blue-950/40">
@@ -279,10 +286,11 @@ function InviteBlock({
           👋 <b>{task.invited_by ? ASSIGNEES[task.invited_by].label : 'Партнёр'}</b> предложил тебе задачу. Что скажешь?
         </p>
         <div className="mt-3 grid grid-cols-3 gap-2">
-          <InviteAction onClick={() => onUpdate(task.id, { invite_status: 'accepted' })} title="Принять">✅</InviteAction>
-          <InviteAction onClick={() => onUpdate(task.id, { invite_status: 'tentative' })} title="Думаю">🤔</InviteAction>
-          <InviteAction onClick={decline} title="Отклонить" tone="danger">❌</InviteAction>
+          <InviteAction onClick={() => void respond('accept')} title="Принять" disabled={!!responding}>✅</InviteAction>
+          <InviteAction onClick={() => void respond('tentative')} title="Думаю" disabled={!!responding}>🤔</InviteAction>
+          <InviteAction onClick={() => void respond('decline')} title="Отклонить" tone="danger" disabled={!!responding}>❌</InviteAction>
         </div>
+        {responseError && <p className="mt-2 text-xs text-red-600 dark:text-red-400">{responseError}</p>}
       </div>
     )
   }
@@ -290,10 +298,6 @@ function InviteBlock({
   // Финальный статус — accepted / tentative
   if (task.invite_status === 'accepted' || task.invite_status === 'tentative') {
     const canSwitch = !isInviter
-    const decline = () => {
-      if (!task.invited_by) return
-      onUpdate(task.id, { invite_status: 'none', assignees: [task.invited_by], status: 'paused' })
-    }
     return (
       <div className="rounded-xl border border-gray-200 bg-gray-50 p-3 text-sm dark:border-gray-700 dark:bg-gray-800/40 md:flex md:items-center md:justify-between md:gap-3">
         <p className="text-gray-900 dark:text-gray-100">
@@ -304,14 +308,15 @@ function InviteBlock({
         {canSwitch && (
           <div className="mt-3 grid grid-cols-2 gap-2 md:mt-0 md:flex md:flex-shrink-0">
             {task.invite_status === 'tentative' && (
-              <InviteAction onClick={() => onUpdate(task.id, { invite_status: 'accepted' })} title="Принять" compactOnDesktop>✅</InviteAction>
+              <InviteAction onClick={() => void respond('accept')} title="Принять" compactOnDesktop disabled={!!responding}>✅</InviteAction>
             )}
             {task.invite_status === 'accepted' && (
-              <InviteAction onClick={() => onUpdate(task.id, { invite_status: 'tentative' })} title="Думаю" compactOnDesktop>🤔</InviteAction>
+              <InviteAction onClick={() => void respond('tentative')} title="Думаю" compactOnDesktop disabled={!!responding}>🤔</InviteAction>
             )}
-            <InviteAction onClick={decline} title="Отклонить" tone="danger" compactOnDesktop>❌</InviteAction>
+            <InviteAction onClick={() => void respond('decline')} title="Отклонить" tone="danger" compactOnDesktop disabled={!!responding}>❌</InviteAction>
           </div>
         )}
+        {responseError && <p className="mt-2 text-xs text-red-600 dark:text-red-400 md:basis-full">{responseError}</p>}
       </div>
     )
   }
@@ -327,7 +332,7 @@ function InviteBlock({
  * подсветку на hover, чтобы «отклонить» отличалось от «принять/думаю».
  */
 function InviteAction({
-  children, onClick, title, tone = 'default', compactOnDesktop = false, compact = false,
+  children, onClick, title, tone = 'default', compactOnDesktop = false, compact = false, disabled = false,
 }: {
   children: React.ReactNode
   onClick: () => void
@@ -337,6 +342,7 @@ function InviteAction({
   compactOnDesktop?: boolean
   /** Quadrate 40×40 на всех экранах, не растягивается (для одиночной кнопки в строке). */
   compact?: boolean
+  disabled?: boolean
 }) {
   const hover = tone === 'danger'
     ? 'hover:border-red-300 hover:bg-red-50 dark:hover:border-red-800 dark:hover:bg-red-950'
@@ -348,7 +354,8 @@ function InviteAction({
       onClick={onClick}
       title={title}
       aria-label={title}
-      className={`flex h-10 items-center justify-center rounded-lg border border-gray-200 bg-white text-lg transition-colors dark:border-gray-700 dark:bg-gray-800 ${width} ${hover}`}
+      disabled={disabled}
+      className={`flex h-10 items-center justify-center rounded-lg border border-gray-200 bg-white text-lg transition-colors disabled:cursor-wait disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 ${width} ${hover}`}
     >
       {children}
     </button>

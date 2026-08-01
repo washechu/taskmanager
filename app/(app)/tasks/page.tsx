@@ -43,7 +43,7 @@ function TasksPageInner() {
   const createForProjectId = searchParams.get('create')
 
   const {
-    tasks, loading, createTask, stopRecurringTask, makeTaskRecurring, updateTask, deleteTask,
+    tasks, loading, createTask, stopRecurringTask, makeTaskRecurring, updateTask, deleteTask, respondToInvite,
   } = useTasks()
   const { projects } = useProjects()
   const currentUser = useCurrentUser()
@@ -52,6 +52,13 @@ function TasksPageInner() {
   const [filters, setFilters] = useState<TaskFilterState>(DEFAULT_FILTERS)
   const [selectedTask, setSelectedTask] = useState<Task | null>(null)
   const [creating, setCreating] = useState<{ projectId?: string | null } | null>(null)
+  const selectedTaskId = selectedTask?.id
+
+  useEffect(() => {
+    if (!selectedTaskId) return
+    const freshTask = tasks.find(task => task.id === selectedTaskId)
+    if (freshTask) setSelectedTask(freshTask)
+  }, [tasks, selectedTaskId])
 
   // Auto-open task from ?open=<id>
   useEffect(() => {
@@ -153,10 +160,10 @@ function TasksPageInner() {
             currentUser={currentUser.assignee ?? 'nick'}
             onMove={handleMove}
             onUpdate={updateTask}
+            onRespondToInvite={respondToInvite}
             onDelete={deleteTask}
             onStopRecurrence={stopRecurringTask}
             onMakeRecurring={makeTaskRecurring}
-            onCreate={createTask}
             onProjectOpen={navigateToProject}
           />
         ) : view === 'list' ? (
@@ -164,7 +171,6 @@ function TasksPageInner() {
             tasks={filteredTasks}
             projects={projects}
             onTaskOpen={setSelectedTask}
-            onStatusChange={handleMove}
           />
         ) : view === 'calendar' ? (
           <CalendarView
@@ -190,7 +196,12 @@ function TasksPageInner() {
           currentUser={currentUser.assignee ?? 'nick'}
           onUpdate={async (id, updates) => {
             const result = await updateTask(id, updates)
-            setSelectedTask(prev => prev ? { ...prev, ...updates } : null)
+            if (!result.error) setSelectedTask(prev => prev ? { ...prev, ...updates } : null)
+            return result
+          }}
+          onRespondToInvite={async (id, response, actor) => {
+            const result = await respondToInvite(id, response, actor)
+            if (result.data) setSelectedTask(result.data)
             return result
           }}
           onDelete={deleteTask}
