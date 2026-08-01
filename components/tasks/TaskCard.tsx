@@ -26,7 +26,10 @@ export function TaskCard({ task, projects, onOpen, onProjectOpen }: TaskCardProp
 
   const style = {
     transform: CSS.Transform.toString(transform),
-    opacity: isDragging ? 0.5 : 1,
+    // DragOverlay уже рисует переносимую карточку. Исходник оставляем в
+    // раскладке, но скрываем: иначе iOS Safari композитит оба transform-слоя
+    // и показывает растянутый полупрозрачный «призрак» карточки.
+    opacity: isDragging ? 0 : 1,
   }
 
   const project = projects.find(p => p.id === task.project_id)
