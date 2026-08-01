@@ -133,13 +133,14 @@ export function Navigation() {
             <Link
               key={link.href}
               href={link.href}
-              className={`flex flex-1 items-center justify-center px-1 py-2 text-sm font-medium transition-colors ${
+              className={`flex flex-1 flex-col items-center justify-center gap-0.5 px-1 py-2 text-xs font-medium transition-colors ${
                 active
                   ? 'text-blue-700 dark:text-blue-400'
                   : 'text-gray-400 dark:text-gray-500'
               }`}
               style={{ minHeight: 56 }}
             >
+              <span className="text-lg leading-none" aria-hidden="true">{link.icon}</span>
               {link.label}
             </Link>
           )
