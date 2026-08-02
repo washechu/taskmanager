@@ -7,7 +7,6 @@ import { useTasks } from '@/lib/hooks/useTasks'
 import { useProjects } from '@/lib/hooks/useProjects'
 import { useHabits } from '@/lib/hooks/useHabits'
 import { useCurrentUser } from '@/lib/hooks/useCurrentUser'
-import { TagsProvider } from '@/lib/contexts/TagsContext'
 import { TaskModal } from '@/components/tasks/TaskModal'
 import { TaskForm } from '@/components/tasks/TaskForm'
 import { Fab } from '@/components/ui/Fab'
@@ -228,42 +227,38 @@ export default function TodayPage() {
       <Fab label="Задача" onClick={() => setCreating(true)} />
 
       {selectedTask && (
-        <TagsProvider>
-          <TaskModal
-            task={selectedTask}
-            projects={projects}
-            currentUser={currentUser.assignee ?? 'nick'}
-            onUpdate={async (id, updates) => {
-              const result = await updateTask(id, updates)
-              if (!result.error) setSelectedTask(prev => prev ? { ...prev, ...updates } : null)
-              return result
-            }}
-            onRespondToInvite={async (id, response, actor) => {
-              const result = await respondToInvite(id, response, actor)
-              if (result.data) setSelectedTask(result.data)
-              return result
-            }}
-            onDelete={deleteTask}
-            onClose={() => setSelectedTask(null)}
-          />
-        </TagsProvider>
+        <TaskModal
+          task={selectedTask}
+          projects={projects}
+          currentUser={currentUser.assignee ?? 'nick'}
+          onUpdate={async (id, updates) => {
+            const result = await updateTask(id, updates)
+            if (!result.error) setSelectedTask(prev => prev ? { ...prev, ...updates } : null)
+            return result
+          }}
+          onRespondToInvite={async (id, response, actor) => {
+            const result = await respondToInvite(id, response, actor)
+            if (result.data) setSelectedTask(result.data)
+            return result
+          }}
+          onDelete={deleteTask}
+          onClose={() => setSelectedTask(null)}
+        />
       )}
 
       {creating && (
-        <TagsProvider>
-          <Modal onClose={() => setCreating(false)} title="Новая задача">
-            <TaskForm
-              initial={{ due_date: todayIso }}
-              defaultAssignee={currentUser.assignee}
-              onSubmit={async data => {
-                await createTask({ ...data, status: 'todo', priority: 'medium' })
-                setCreating(false)
-              }}
-              onCancel={() => setCreating(false)}
-              submitLabel="Создать"
-            />
-          </Modal>
-        </TagsProvider>
+        <Modal onClose={() => setCreating(false)} title="Новая задача">
+          <TaskForm
+            initial={{ due_date: todayIso }}
+            defaultAssignee={currentUser.assignee}
+            onSubmit={async data => {
+              await createTask({ ...data, status: 'todo', priority: 'medium' })
+              setCreating(false)
+            }}
+            onCancel={() => setCreating(false)}
+            submitLabel="Создать"
+          />
+        </Modal>
       )}
 
       {/* Undo-тост на 5 секунд после завершения задачи через чекбокс */}

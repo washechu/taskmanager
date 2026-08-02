@@ -24,7 +24,6 @@ import { KanbanSkeleton } from '@/components/ui/KanbanSkeleton'
 import { useTasks } from '@/lib/hooks/useTasks'
 import { useProjects } from '@/lib/hooks/useProjects'
 import { useCurrentUser } from '@/lib/hooks/useCurrentUser'
-import { TagsProvider } from '@/lib/contexts/TagsContext'
 import { applyProjectToTask } from '@/lib/taskCreation'
 import type { Task, Status } from '@/lib/types'
 
@@ -240,10 +239,8 @@ function TasksPageInner() {
 
 export default function TasksPage() {
   return (
-    <TagsProvider>
-      <Suspense fallback={<div className="p-8 text-sm text-gray-400">Загрузка...</div>}>
-        <TasksPageInner />
-      </Suspense>
-    </TagsProvider>
+    <Suspense fallback={<div className="p-8 text-sm text-gray-400">Загрузка...</div>}>
+      <TasksPageInner />
+    </Suspense>
   )
 }

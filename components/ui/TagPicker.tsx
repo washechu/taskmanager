@@ -2,15 +2,15 @@
 
 import { useTags } from '@/lib/hooks/useTags'
 import { TagChip } from './TagChip'
-import type { TagScope } from '@/lib/types'
+import type { Category } from '@/lib/types'
 
 interface TagPickerProps {
   selected: string[]
   onChange: (tags: string[]) => void
-  scope?: TagScope
+  scope: Category
 }
 
-export function TagPicker({ selected, onChange, scope = 'general' }: TagPickerProps) {
+export function TagPicker({ selected, onChange, scope }: TagPickerProps) {
   const { tags } = useTags()
   const visibleTags = tags.filter(tag => tag.scope === scope)
 
