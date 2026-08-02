@@ -2,7 +2,6 @@
 
 import { useState } from 'react'
 import { TaskForm } from './TaskForm'
-import { RecurrenceSetup } from './RecurrenceSetup'
 import { CommentSection } from './CommentSection'
 import { ProjectPickerSheet } from './ProjectPickerSheet'
 import { ConfirmModal } from '@/components/ui/ConfirmModal'
@@ -14,7 +13,7 @@ import { CATEGORIES, ASSIGNEES } from '@/lib/types'
 import { useTags } from '@/lib/hooks/useTags'
 import { computeTaskStats, formatDays } from '@/lib/taskStats'
 import { formatShortDate } from '@/lib/dates'
-import type { Task, Project, Assignee, InviteResponse, RecurrenceInput } from '@/lib/types'
+import type { Task, Project, Assignee, InviteResponse } from '@/lib/types'
 
 interface TaskModalProps {
   task: Task
@@ -23,19 +22,15 @@ interface TaskModalProps {
   onUpdate: (id: string, updates: Partial<Task>) => Promise<{ error: unknown }>
   onRespondToInvite: (id: string, response: InviteResponse, actor: Assignee) => Promise<{ data: Task | null; error: unknown }>
   onDelete: (id: string) => Promise<{ error: unknown }>
-  onStopRecurrence?: (recurrenceId: string) => Promise<{ error: unknown }>
-  onMakeRecurring?: (taskId: string, recurrence: RecurrenceInput) => Promise<{ error: unknown }>
   onClose: () => void
 }
 
 export function TaskModal({
-  task, projects, currentUser, onUpdate, onRespondToInvite, onDelete, onStopRecurrence, onMakeRecurring, onClose,
+  task, projects, currentUser, onUpdate, onRespondToInvite, onDelete, onClose,
 }: TaskModalProps) {
   const [editing, setEditing] = useState(false)
-  const [settingRecurrence, setSettingRecurrence] = useState(false)
   const [projectPickerOpen, setProjectPickerOpen] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
-  const [confirmStop, setConfirmStop] = useState(false)
   const { tags: allTags } = useTags()
 
   const handleUpdate = async (data: Omit<Task, 'id' | 'created_at' | 'updated_at' | 'completed_at'>) => {
@@ -48,19 +43,6 @@ export function TaskModal({
     onClose()
   }
 
-  const handleStopRecurrence = async () => {
-    if (!task.recurrence_id || !onStopRecurrence) return
-    await onStopRecurrence(task.recurrence_id)
-    onClose()
-  }
-
-  const handleMakeRecurring = async (recurrence: RecurrenceInput) => {
-    if (!onMakeRecurring) return
-    const result = await onMakeRecurring(task.id, recurrence)
-    if (result.error) throw result.error
-    onClose()
-  }
-
   return (
     <Modal
       onClose={onClose}
@@ -68,9 +50,7 @@ export function TaskModal({
       headerActions={!editing && (
         <>
           <IconButton size="sm" onClick={() => setEditing(true)} title="Редактировать" aria-label="Редактировать">✏️</IconButton>
-          {!task.recurrence_id && (
-            <IconButton size="sm" tone="danger" onClick={() => setConfirmDelete(true)} title="Удалить" aria-label="Удалить">🗑️</IconButton>
-          )}
+          <IconButton size="sm" tone="danger" onClick={() => setConfirmDelete(true)} title="Удалить" aria-label="Удалить">🗑️</IconButton>
         </>
       )}
     >
@@ -95,20 +75,6 @@ export function TaskModal({
                 <span className="inline-flex h-10 items-center rounded-full bg-gray-100 px-3.5 text-sm font-medium text-gray-700 dark:bg-gray-800 dark:text-gray-200">
                   {CATEGORIES[task.category].label}
                 </span>
-                {!task.recurrence_id && task.category !== 'family' && onMakeRecurring && (
-                  <button
-                    type="button"
-                    onClick={() => setSettingRecurrence(true)}
-                    className="inline-flex h-10 items-center rounded-full bg-gray-100 px-3.5 text-sm font-medium text-gray-700 outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:bg-gray-800 dark:text-gray-200"
-                  >
-                    Повторение
-                  </button>
-                )}
-                {task.recurrence_id && (
-                  <span className="inline-flex h-10 items-center rounded-full bg-blue-100 px-3.5 text-sm font-medium text-blue-700 dark:bg-blue-950 dark:text-blue-300">
-                    Повторение
-                  </span>
-                )}
                 <button
                   type="button"
                   onClick={() => setProjectPickerOpen(true)}
@@ -125,27 +91,6 @@ export function TaskModal({
                   </span>
                 </button>
               </div>
-
-              {task.recurrence_id && task.status !== 'done' && task.status !== 'cancelled' && (
-                <div className="flex flex-wrap gap-4">
-                  <button
-                    type="button"
-                    onClick={() => onUpdate(task.id, { status: 'cancelled' })}
-                    className="text-sm text-gray-500 underline decoration-dotted underline-offset-4 hover:text-gray-900 dark:hover:text-gray-100"
-                  >
-                    Пропустить это занятие
-                  </button>
-                  {onStopRecurrence && (
-                    <button
-                      type="button"
-                      onClick={() => setConfirmStop(true)}
-                      className="text-sm text-red-500 underline decoration-dotted underline-offset-4 hover:text-red-700"
-                    >
-                      Остановить серию
-                    </button>
-                  )}
-                </div>
-              )}
 
               {task.description && (
                 <p className="max-w-full whitespace-pre-wrap break-words text-sm text-gray-600 [overflow-wrap:anywhere] dark:text-gray-300">{task.description}</p>
@@ -196,16 +141,6 @@ export function TaskModal({
         </div>
       )}
 
-      {settingRecurrence && (
-        <Modal onClose={() => setSettingRecurrence(false)} title="Повторение" size="md" layer="confirm">
-          <RecurrenceSetup
-            initialDueDate={task.due_date}
-            onSubmit={handleMakeRecurring}
-            onCancel={() => setSettingRecurrence(false)}
-          />
-        </Modal>
-      )}
-
       <ProjectPickerSheet
         open={projectPickerOpen}
         projects={projects}
@@ -222,14 +157,6 @@ export function TaskModal({
         message="Задача будет удалена безвозвратно вместе со всеми комментариями."
         onConfirm={handleDelete}
         onCancel={() => setConfirmDelete(false)}
-      />
-      <ConfirmModal
-        open={confirmStop}
-        title="Остановить серию?"
-        message="Сегодняшнее и прошлые занятия останутся. Будущие будут отменены."
-        confirmLabel="Остановить"
-        onConfirm={handleStopRecurrence}
-        onCancel={() => setConfirmStop(false)}
       />
     </Modal>
   )

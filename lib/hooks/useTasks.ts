@@ -2,7 +2,7 @@
 
 import { useCallback } from 'react'
 import { useTable } from './useTable'
-import type { Assignee, InviteResponse, RecurrenceInput, Task, Status } from '@/lib/types'
+import type { Assignee, InviteResponse, Task, Status } from '@/lib/types'
 
 type NewTask = Omit<Task, 'id' | 'created_at' | 'updated_at' | 'completed_at'>
 
@@ -57,52 +57,8 @@ export function useTasks() {
     return { data: result.task, error: null }
   }, [supabase, fetchAll, setItems])
 
-  const createRecurringTask = useCallback(async (
-    task: NewTask,
-    recurrence: RecurrenceInput,
-    assignee: Assignee,
-  ): Promise<{ error: unknown }> => {
-    const { error } = await supabase.rpc('create_task_recurrence', {
-      p_title: task.title,
-      p_description: task.description,
-      p_priority: task.priority,
-      p_project_id: task.project_id,
-      p_assignee: assignee,
-      p_tags: task.tags,
-      p_schedule_type: recurrence.schedule_type,
-      p_weekdays: recurrence.weekdays,
-      p_monthdays: recurrence.monthdays,
-      p_starts_on: recurrence.starts_on,
-      p_ends_on: recurrence.ends_on,
-    })
-    if (!error) await fetchAll()
-    return { error }
-  }, [supabase, fetchAll])
-
-  const stopRecurringTask = useCallback(async (recurrenceId: string): Promise<{ error: unknown }> => {
-    const { error } = await supabase.rpc('stop_task_recurrence', {
-      p_recurrence_id: recurrenceId,
-    })
-    if (!error) await fetchAll()
-    return { error }
-  }, [supabase, fetchAll])
-
-  const makeTaskRecurring = useCallback(async (
-    taskId: string,
-    recurrence: RecurrenceInput,
-  ): Promise<{ error: unknown }> => {
-    const { error } = await supabase.rpc('make_task_recurring', {
-      p_task_id: taskId,
-      p_schedule_type: recurrence.schedule_type,
-      p_weekdays: recurrence.weekdays,
-      p_monthdays: recurrence.monthdays,
-    })
-    if (!error) await fetchAll()
-    return { error }
-  }, [supabase, fetchAll])
-
   return {
-    tasks: items, loading, fetchAll, createTask, createRecurringTask, stopRecurringTask, makeTaskRecurring,
+    tasks: items, loading, fetchAll, createTask,
     updateTask, deleteTask, moveTask, respondToInvite,
   }
 }

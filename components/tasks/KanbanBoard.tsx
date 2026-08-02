@@ -16,7 +16,7 @@ import {
 } from '@dnd-kit/core'
 import { KanbanColumn } from './KanbanColumn'
 import { TaskModal } from './TaskModal'
-import { KANBAN_STATUSES, type Task, type Status, type Assignee, type InviteResponse, type RecurrenceInput } from '@/lib/types'
+import { KANBAN_STATUSES, type Task, type Status, type Assignee, type InviteResponse } from '@/lib/types'
 import type { Project } from '@/lib/types'
 
 interface KanbanBoardProps {
@@ -27,8 +27,6 @@ interface KanbanBoardProps {
   onUpdate: (id: string, updates: Partial<Task>) => Promise<{ error: unknown }>
   onRespondToInvite: (id: string, response: InviteResponse, actor: Assignee) => Promise<{ data: Task | null; error: unknown }>
   onDelete: (id: string) => Promise<{ error: unknown }>
-  onStopRecurrence?: (recurrenceId: string) => Promise<{ error: unknown }>
-  onMakeRecurring?: (taskId: string, recurrence: RecurrenceInput) => Promise<{ error: unknown }>
   onProjectOpen?: (projectId: string) => void
 }
 
@@ -43,7 +41,7 @@ const columnCollisionDetection: CollisionDetection = args => {
 }
 
 export function KanbanBoard({
-  tasks, projects, currentUser, onMove, onUpdate, onRespondToInvite, onDelete, onStopRecurrence, onMakeRecurring, onProjectOpen,
+  tasks, projects, currentUser, onMove, onUpdate, onRespondToInvite, onDelete, onProjectOpen,
 }: KanbanBoardProps) {
   const [activeTask, setActiveTask] = useState<Task | null>(null)
   const [selectedTask, setSelectedTask] = useState<Task | null>(null)
@@ -145,8 +143,6 @@ export function KanbanBoard({
             return result
           }}
           onDelete={onDelete}
-          onStopRecurrence={onStopRecurrence}
-          onMakeRecurring={onMakeRecurring}
           onClose={() => setSelectedTask(null)}
         />
       )}

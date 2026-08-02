@@ -18,6 +18,8 @@ type TaskFormData = Omit<Task, 'id' | 'created_at' | 'updated_at' | 'completed_a
 interface TaskFormProps {
   initial?: Partial<TaskFormData>
   defaultAssignee?: Assignee | null
+  /** В сценарии создания из проекта контекст наследуется от проекта. */
+  lockCategory?: boolean
   onSubmit: (data: TaskFormData) => Promise<void>
   onCancel: () => void
   submitLabel?: string
@@ -26,7 +28,7 @@ interface TaskFormProps {
 const LABEL_CLASS = 'mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300'
 
 export function TaskForm({
-  initial, defaultAssignee, onSubmit, onCancel,
+  initial, defaultAssignee, lockCategory = false, onSubmit, onCancel,
   submitLabel = 'Создать',
 }: TaskFormProps) {
   const [form, setForm] = useState<TaskFormData>({
@@ -93,7 +95,12 @@ export function TaskForm({
       <div className="grid grid-cols-2 gap-3">
         <div className="min-w-0">
           <label className={LABEL_CLASS}>Контекст</label>
-          <Select value={form.category} onChange={e => setCategory(e.target.value as Category)} className="min-w-0 w-full max-w-full">
+          <Select
+            value={form.category}
+            onChange={e => setCategory(e.target.value as Category)}
+            disabled={lockCategory}
+            className="min-w-0 w-full max-w-full disabled:cursor-default disabled:bg-gray-50 disabled:text-gray-500 dark:disabled:bg-gray-800"
+          >
             {Object.entries(CATEGORIES).map(([key, value]) => (
               <option key={key} value={key}>{value.icon} {value.label}</option>
             ))}

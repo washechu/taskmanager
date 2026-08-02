@@ -90,11 +90,6 @@ export function TaskCard({ task, projects, onOpen, onProjectOpen }: TaskCardProp
             🤔 Думает
           </span>
         )}
-        {task.recurrence_id && (
-          <span className="rounded-full bg-blue-50 px-2 py-0.5 text-xs text-blue-700 dark:bg-blue-950 dark:text-blue-300">
-            🔁 Регулярное
-          </span>
-        )}
         {project && (
           <button
             onClick={e => { e.stopPropagation(); onProjectOpen?.(project.id) }}

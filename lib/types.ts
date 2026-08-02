@@ -4,15 +4,6 @@ export type Category = 'personal' | 'family' | 'work'
 export type TagScope = 'general' | 'work'
 export type Assignee = 'nick' | 'galya'
 export type InviteResponse = 'accept' | 'tentative' | 'decline' | 'withdraw'
-export type RecurrenceScheduleType = 'daily' | 'weekdays' | 'monthdays'
-
-export interface RecurrenceInput {
-  schedule_type: RecurrenceScheduleType
-  weekdays: number[]
-  monthdays: number[]
-  starts_on: string
-  ends_on: string | null
-}
 
 export interface Task {
   id: string
@@ -117,7 +108,7 @@ export const FIXED_TAGS: Tag[] = [
 // - daily      — каждый день; weekdays/monthdays игнорируются
 // - weekdays   — по конкретным дням недели (ISO 1=Пн … 7=Вс)
 // - monthdays  — по конкретным дням месяца (1..31)
-export type HabitScheduleType = RecurrenceScheduleType
+export type HabitScheduleType = 'daily' | 'weekdays' | 'monthdays'
 
 // Регулярные задачи / привычки.
 export interface Habit {

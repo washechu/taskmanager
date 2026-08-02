@@ -121,7 +121,7 @@ function ProjectsPageInner() {
       )}
 
       {creating && (
-        <Modal onClose={() => setCreating(false)} title="Новый проект" size="md">
+        <Modal onClose={() => setCreating(false)} title="Новый проект">
           <ProjectForm
             defaultAssignee={currentUser.assignee}
             onSubmit={async (data) => {

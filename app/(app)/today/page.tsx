@@ -32,7 +32,7 @@ const HABIT_BG: Record<string, string> = {
 export default function TodayPage() {
   const {
     tasks, loading: tasksLoading, createTask,
-    stopRecurringTask, makeTaskRecurring, updateTask, deleteTask, respondToInvite,
+    updateTask, deleteTask, respondToInvite,
   } = useTasks()
   const { projects } = useProjects()
   const { habits, logs, loading: habitsLoading, toggleLog } = useHabits()
@@ -244,8 +244,6 @@ export default function TodayPage() {
               return result
             }}
             onDelete={deleteTask}
-            onStopRecurrence={stopRecurringTask}
-            onMakeRecurring={makeTaskRecurring}
             onClose={() => setSelectedTask(null)}
           />
         </TagsProvider>
