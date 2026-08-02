@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import type { ReactNode } from 'react'
 import { usePathname, useSearchParams, useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { SegmentedControl } from './SegmentedControl'
@@ -16,20 +17,22 @@ interface SubItem {
 interface NavLink {
   href: string
   label: string
-  icon: string
+  icon: NavIconName
   subs?: SubItem[]
 }
+
+type NavIconName = 'sun' | 'tasks' | 'folder' | 'repeat'
 
 const links: NavLink[] = [
   {
     href: '/today',
     label: 'Сегодня',
-    icon: '☀️',
+    icon: 'sun',
   },
   {
     href: '/tasks',
     label: 'Задачи',
-    icon: '☑️',
+    icon: 'tasks',
     subs: [
       { view: 'kanban',    label: 'Канбан',    icon: '📋' },
       { view: 'list',      label: 'Список',    icon: '📄' },
@@ -40,7 +43,7 @@ const links: NavLink[] = [
   {
     href: '/projects',
     label: 'Проекты',
-    icon: '📁',
+    icon: 'folder',
     subs: [
       { view: 'kanban', label: 'Канбан', icon: '📋' },
       { view: 'gantt',  label: 'Гант',   icon: '📈' },
@@ -49,9 +52,52 @@ const links: NavLink[] = [
   {
     href: '/habits',
     label: 'Привычки',
-    icon: '🔁',
+    icon: 'repeat',
   },
 ]
+
+/** Единый контурный набор навигации без платформенных emoji-вариаций. */
+function NavIcon({ name, className = '' }: { name: NavIconName; className?: string }) {
+  const paths: Record<NavIconName, ReactNode> = {
+    sun: (
+      <>
+        <circle cx="12" cy="12" r="3.5" />
+        <path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M18.7 5.3l-1.4 1.4M6.7 17.3l-1.4 1.4" />
+      </>
+    ),
+    tasks: (
+      <>
+        <rect x="3" y="3" width="18" height="18" rx="4" />
+        <path d="m7.5 12 3 3 6-6" />
+      </>
+    ),
+    folder: (
+      <path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H9l2 2h7.5A2.5 2.5 0 0 1 21 9.5v7A2.5 2.5 0 0 1 18.5 19h-13A2.5 2.5 0 0 1 3 16.5v-9Z" />
+    ),
+    repeat: (
+      <>
+        <path d="M17.5 6H8a5 5 0 0 0-5 5" />
+        <path d="m15 3.5 2.5 2.5L15 8.5M6.5 18H16a5 5 0 0 0 5-5" />
+        <path d="M9 15.5 6.5 18 9 20.5" />
+      </>
+    ),
+  }
+
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={className}
+    >
+      {paths[name]}
+    </svg>
+  )
+}
 
 export function Navigation() {
   const pathname = usePathname()
@@ -85,7 +131,7 @@ export function Navigation() {
                       : 'text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800'
                   }`}
                 >
-                  <span className="text-base">{link.icon}</span>
+                  <NavIcon name={link.icon} className="h-5 w-5 flex-shrink-0" />
                   {link.label}
                 </Link>
                 {/* Sub-items, shown only when section is active */}
@@ -140,7 +186,7 @@ export function Navigation() {
               }`}
               style={{ minHeight: 56 }}
             >
-              <span className="text-lg leading-none" aria-hidden="true">{link.icon}</span>
+              <NavIcon name={link.icon} className="h-5 w-5" />
               {link.label}
             </Link>
           )

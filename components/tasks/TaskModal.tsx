@@ -130,7 +130,7 @@ export function TaskModal({
               {task.tags.length > 0 && (
                 <div className="flex flex-wrap gap-1.5">
                   {task.tags.map(tag => (
-                    <TagChip key={tag} name={tag} tags={allTags} size="md" />
+                    <TagChip key={tag} name={tag} tags={allTags} scope={task.category} size="md" />
                   ))}
                 </div>
               )}

@@ -119,7 +119,7 @@ export function TaskCard({ task, projects, onOpen, onProjectOpen }: TaskCardProp
           </span>
         )}
         {task.tags.slice(0, 3).map(tag => (
-          <TagChip key={tag} name={tag} tags={allTags} />
+          <TagChip key={tag} name={tag} tags={allTags} scope={task.category} />
         ))}
         {task.tags.length > 3 && (
           <span className="text-xs text-gray-400">+{task.tags.length - 3}</span>

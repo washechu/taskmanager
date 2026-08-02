@@ -1,9 +1,10 @@
-import { TAG_COLORS, type Tag } from '@/lib/types'
+import { TAG_COLORS, type Tag, type TagScope } from '@/lib/types'
 
 interface TagChipProps {
   name: string
   color?: string
   tags?: Tag[]
+  scope?: TagScope
   size?: 'xs' | 'sm' | 'md'
   selected?: boolean
   onClick?: () => void
@@ -14,8 +15,8 @@ interface TagChipProps {
  * color from the `tags` array by name (so consumers can just pass the
  * name string for tags stored on tasks).
  */
-export function TagChip({ name, color, tags, size = 'xs', selected, onClick }: TagChipProps) {
-  const resolvedColor = color ?? tags?.find(t => t.name === name)?.color ?? 'gray'
+export function TagChip({ name, color, tags, scope, size = 'xs', selected, onClick }: TagChipProps) {
+  const resolvedColor = color ?? tags?.find(t => t.name === name && (!scope || t.scope === scope))?.color ?? 'gray'
   const c = TAG_COLORS[resolvedColor] ?? TAG_COLORS.gray
   const sizeClass = size === 'xs'
     ? 'px-2.5 py-1 text-xs'

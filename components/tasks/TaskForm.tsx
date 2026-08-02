@@ -140,7 +140,7 @@ export function TaskForm({
         <TagPicker
           selected={form.tags}
           onChange={tags => set('tags', tags)}
-          scope={form.category === 'work' ? 'work' : 'general'}
+          scope={form.category}
         />
       </div>
 

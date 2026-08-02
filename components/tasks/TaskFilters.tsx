@@ -7,6 +7,8 @@ import { TagChip } from '@/components/ui/TagChip'
 import { Select } from '@/components/ui/Select'
 import { Modal } from '@/components/ui/Modal'
 import { ChoiceSheet } from '@/components/ui/ChoiceSheet'
+import { TagManager } from '@/components/tags/TagManager'
+import { uniqueTagsByName } from '@/lib/tagCatalog'
 
 export interface TaskFilterState {
   category: Category | 'all'
@@ -48,7 +50,7 @@ export function TaskFilters({ filters, onChange }: TaskFiltersProps) {
   }
 
   const handleCategoryChange = (cat: Category | 'all') => {
-    const allowedScope = cat === 'work' ? 'work' : cat === 'all' ? null : 'general'
+    const allowedScope = cat === 'all' ? null : cat
     const tags = allowedScope === null
       ? filters.tags
       : filters.tags.filter(name => allTags.some(tag => tag.name === name && tag.scope === allowedScope))
@@ -59,10 +61,9 @@ export function TaskFilters({ filters, onChange }: TaskFiltersProps) {
 
   const isAutoScoped = filters.category !== 'family'
   const visibleTags = allTags.filter(tag =>
-    filters.category === 'all'
-      ? true
-      : tag.scope === (filters.category === 'work' ? 'work' : 'general'),
+    filters.category === 'all' || tag.scope === filters.category,
   )
+  const displayedTags = filters.category === 'all' ? uniqueTagsByName(visibleTags) : visibleTags
   const categoryLabel = filters.category === 'all'
     ? 'Все контексты'
     : CATEGORIES[filters.category].label
@@ -89,7 +90,7 @@ export function TaskFilters({ filters, onChange }: TaskFiltersProps) {
         </Field>
       )}
 
-      {visibleTags.length > 0 && (
+      {displayedTags.length > 0 && (
         <button
           type="button"
           onClick={() => setTagsOpen(true)}
@@ -103,6 +104,8 @@ export function TaskFilters({ filters, onChange }: TaskFiltersProps) {
           )}
         </button>
       )}
+
+      <TagManager />
 
       <ChoiceSheet
         open={contextOpen}
@@ -123,7 +126,7 @@ export function TaskFilters({ filters, onChange }: TaskFiltersProps) {
         <Modal onClose={() => setTagsOpen(false)} title="Теги" size="md" layer="confirm">
           <div className="space-y-3">
             <div className="flex flex-wrap gap-2">
-              {visibleTags.map(tag => (
+              {displayedTags.map(tag => (
               <TagChip
                 key={tag.id}
                 name={tag.name}

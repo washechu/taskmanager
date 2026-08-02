@@ -1,7 +1,7 @@
 export type Status = 'todo' | 'in_progress' | 'done' | 'paused' | 'cancelled'
 export type Priority = 'high' | 'medium' | 'low'
 export type Category = 'personal' | 'family' | 'work'
-export type TagScope = 'general' | 'work'
+export type TagScope = Category
 export type Assignee = 'nick' | 'galya'
 export type InviteResponse = 'accept' | 'tentative' | 'decline' | 'withdraw'
 
@@ -93,15 +93,17 @@ export interface Tag {
  * сохраняем точные названия из текущего продукта.
  */
 export const FIXED_TAGS: Tag[] = [
-  { id: 'travel',  name: '✈️ Путешествия', color: 'blue',   scope: 'general', created_at: '' },
-  { id: 'home',    name: '🏠 Дом',          color: 'orange', scope: 'general', created_at: '' },
-  { id: 'charlie', name: '🐶 Чарли',       color: 'green',  scope: 'general', created_at: '' },
-  { id: 'beauty',  name: '💅 Бьюти',        color: 'purple', scope: 'general', created_at: '' },
-  { id: 'health',  name: '💊 Здоровье',     color: 'red',    scope: 'general', created_at: '' },
-  { id: 'finance', name: '💰 Финансы',      color: 'orange', scope: 'general', created_at: '' },
-  { id: 'weekend', name: '😎 Выходные',     color: 'yellow', scope: 'general', created_at: '' },
-  { id: 'shopping',name: '🛍️ Шоппинг',     color: 'purple', scope: 'general', created_at: '' },
-  { id: 'work',    name: '💼 Работа',       color: 'gray',   scope: 'work',    created_at: '' },
+  ...(['personal', 'family'] as const).flatMap(scope => [
+    { id: `${scope}-travel`,   name: '✈️ Путешествия', color: 'blue',   scope, created_at: '' },
+    { id: `${scope}-home`,     name: '🏠 Дом',          color: 'orange', scope, created_at: '' },
+    { id: `${scope}-charlie`,  name: '🐶 Чарли',       color: 'green',  scope, created_at: '' },
+    { id: `${scope}-beauty`,   name: '💅 Бьюти',        color: 'purple', scope, created_at: '' },
+    { id: `${scope}-health`,   name: '💊 Здоровье',     color: 'red',    scope, created_at: '' },
+    { id: `${scope}-finance`,  name: '💰 Финансы',      color: 'orange', scope, created_at: '' },
+    { id: `${scope}-weekend`,  name: '😎 Выходные',     color: 'yellow', scope, created_at: '' },
+    { id: `${scope}-shopping`, name: '🛍️ Шоппинг',     color: 'purple', scope, created_at: '' },
+  ]),
+  { id: 'work-work', name: '💼 Работа', color: 'gray', scope: 'work', created_at: '' },
 ]
 
 // Тип расписания привычки.
