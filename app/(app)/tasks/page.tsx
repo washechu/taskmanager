@@ -25,8 +25,7 @@ import { useTasks } from '@/lib/hooks/useTasks'
 import { useProjects } from '@/lib/hooks/useProjects'
 import { useCurrentUser } from '@/lib/hooks/useCurrentUser'
 import { TagsProvider } from '@/lib/contexts/TagsContext'
-import { isFutureRecurringTask } from '@/lib/recurrence'
-import { format } from 'date-fns'
+import { applyProjectToTask } from '@/lib/taskCreation'
 import type { Task, Status } from '@/lib/types'
 
 const DEFAULT_FILTERS: TaskFilterState = {
@@ -43,9 +42,9 @@ function TasksPageInner() {
   const createForProjectId = searchParams.get('create')
 
   const {
-    tasks, loading, createTask, stopRecurringTask, makeTaskRecurring, updateTask, deleteTask, respondToInvite,
+    tasks, loading, createTask, updateTask, deleteTask, respondToInvite,
   } = useTasks()
-  const { projects } = useProjects()
+  const { projects, loading: projectsLoading } = useProjects()
   const currentUser = useCurrentUser()
   // Audit-комментарии пишет DB-триггер trg_audit_task_changes (м.027) —
   // здесь больше не нужна клиентская обёртка.
@@ -70,13 +69,17 @@ function TasksPageInner() {
   // Auto-open task creation from ?create=<projectId|new>
   useEffect(() => {
     if (createForProjectId === null) return
-    setCreating({ projectId: createForProjectId === 'new' ? null : createForProjectId })
+    // Не открываем форму с неполными defaults: раньше projects ещё были
+    // пустыми, форма стартовала как personal, а смена на work сбрасывала
+    // project_id. Ждём проект и только потом монтируем TaskForm.
+    if (createForProjectId !== 'new' && projectsLoading) return
+    const project = projects.find(item => item.id === createForProjectId)
+    setCreating({ projectId: project?.id ?? null })
     // Strip ?create= from URL once consumed
     const sp = new URLSearchParams(searchParams.toString())
     sp.delete('create')
     router.replace(`/tasks${sp.toString() ? `?${sp}` : ''}`, { scroll: false })
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [createForProjectId])
+  }, [createForProjectId, projectsLoading, projects, router, searchParams])
 
   const closeTaskModal = () => {
     setSelectedTask(null)
@@ -99,12 +102,15 @@ function TasksPageInner() {
   const handleCreate = async (
     data: Omit<Task, 'id' | 'created_at' | 'updated_at' | 'completed_at'>,
   ) => {
-    await createTask({ ...data, status: 'todo', priority: 'medium' })
+    const project = creating?.projectId
+      ? projects.find(item => item.id === creating.projectId) ?? null
+      : null
+    const payload = project ? applyProjectToTask(data, project) : data
+    await createTask({ ...payload, status: 'todo', priority: 'medium' })
     setCreating(null)
   }
 
   const filteredTasks = applyTaskFilters(tasks, filters, currentUser.assignee)
-  const actionableTasks = filteredTasks.filter(task => !isFutureRecurringTask(task, format(new Date(), 'yyyy-MM-dd')))
   const hasFilters = filters.assignee !== 'all' || filters.tags.length > 0
 
   return (
@@ -155,15 +161,13 @@ function TasksPageInner() {
           </div>
         ) : view === 'kanban' ? (
           <KanbanBoard
-            tasks={actionableTasks}
+            tasks={filteredTasks}
             projects={projects}
             currentUser={currentUser.assignee ?? 'nick'}
             onMove={handleMove}
             onUpdate={updateTask}
             onRespondToInvite={respondToInvite}
             onDelete={deleteTask}
-            onStopRecurrence={stopRecurringTask}
-            onMakeRecurring={makeTaskRecurring}
             onProjectOpen={navigateToProject}
           />
         ) : view === 'list' ? (
@@ -180,7 +184,7 @@ function TasksPageInner() {
           />
         ) : (
           <AnalyticsView
-            tasks={actionableTasks}
+            tasks={filteredTasks}
             projects={projects}
             onTaskOpen={setSelectedTask}
           />
@@ -205,14 +209,17 @@ function TasksPageInner() {
             return result
           }}
           onDelete={deleteTask}
-          onStopRecurrence={stopRecurringTask}
-          onMakeRecurring={makeTaskRecurring}
           onClose={closeTaskModal}
         />
       )}
 
       {creating && (
-        <Modal onClose={() => setCreating(null)} title="Новая задача">
+        <Modal
+          onClose={() => setCreating(null)}
+          title={creating.projectId
+            ? `Новая задача · ${projects.find(project => project.id === creating.projectId)?.title ?? 'Проект'}`
+            : 'Новая задача'}
+        >
           <TaskForm
             initial={{
               project_id: creating.projectId ?? null,
@@ -220,6 +227,7 @@ function TasksPageInner() {
               assignees: projects.find(project => project.id === creating.projectId)?.assignees,
             }}
             defaultAssignee={currentUser.assignee}
+            lockCategory={!!creating.projectId}
             onSubmit={handleCreate}
             onCancel={() => setCreating(null)}
             submitLabel="Создать"

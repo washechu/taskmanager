@@ -85,15 +85,26 @@ export function ProjectForm({
         />
       </div>
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <div>
+      <div className="grid grid-cols-2 gap-3">
+        <div className="min-w-0">
           <label className={LABEL_CLASS}>Контекст</label>
-          <Select value={form.category} onChange={e => set('category', e.target.value as Category)} className="w-full">
+          <Select
+            value={form.category}
+            onChange={e => set('category', e.target.value as Category)}
+            className="min-w-0 w-full max-w-full"
+          >
             {Object.entries(CATEGORIES).map(([k, v]) => <option key={k} value={k}>{v.icon} {v.label}</option>)}
           </Select>
         </div>
+        <div className="min-w-0">
+          <label className={LABEL_CLASS}>Дедлайн</label>
+          <DateInput
+            value={form.due_date ?? ''}
+            onChange={v => set('due_date', v || null)}
+          />
+        </div>
         {form.category === 'family' && (
-          <div className="sm:col-span-2">
+          <div className="col-span-2 min-w-0">
             <label className={LABEL_CLASS}>
               Участники <span className="text-red-500">*</span>
             </label>
@@ -107,13 +118,6 @@ export function ProjectForm({
             )}
           </div>
         )}
-        <div>
-          <label className={LABEL_CLASS}>Дедлайн</label>
-          <DateInput
-            value={form.due_date ?? ''}
-            onChange={v => set('due_date', v || null)}
-          />
-        </div>
       </div>
 
       <div>
