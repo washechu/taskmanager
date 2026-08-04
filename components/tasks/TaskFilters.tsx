@@ -3,12 +3,9 @@
 import { useState } from 'react'
 import { CATEGORIES, ASSIGNEES, type Category, type Assignee } from '@/lib/types'
 import { useTags } from '@/lib/hooks/useTags'
-import { TagChip } from '@/components/ui/TagChip'
 import { Select } from '@/components/ui/Select'
-import { Modal } from '@/components/ui/Modal'
 import { ChoiceSheet } from '@/components/ui/ChoiceSheet'
 import { TagManager } from '@/components/tags/TagManager'
-import { uniqueTagsByName } from '@/lib/tagCatalog'
 
 export interface TaskFilterState {
   category: Category | 'all'
@@ -42,13 +39,6 @@ export function TaskFilters({ filters, onChange }: TaskFiltersProps) {
   const set = <K extends keyof TaskFilterState>(key: K, value: TaskFilterState[K]) =>
     onChange({ ...filters, [key]: value })
 
-  const toggleTag = (tag: string) => {
-    const tags = filters.tags.includes(tag)
-      ? filters.tags.filter(t => t !== tag)
-      : [...filters.tags, tag]
-    set('tags', tags)
-  }
-
   const handleCategoryChange = (cat: Category | 'all') => {
     const allowedScope = cat === 'all' ? null : cat
     const tags = allowedScope === null
@@ -60,10 +50,6 @@ export function TaskFilters({ filters, onChange }: TaskFiltersProps) {
   }
 
   const isAutoScoped = filters.category !== 'family'
-  const visibleTags = allTags.filter(tag =>
-    filters.category === 'all' || tag.scope === filters.category,
-  )
-  const displayedTags = filters.category === 'all' ? uniqueTagsByName(visibleTags) : visibleTags
   const categoryLabel = filters.category === 'all'
     ? 'Все контексты'
     : CATEGORIES[filters.category].label
@@ -90,22 +76,26 @@ export function TaskFilters({ filters, onChange }: TaskFiltersProps) {
         </Field>
       )}
 
-      {displayedTags.length > 0 && (
-        <button
-          type="button"
-          onClick={() => setTagsOpen(true)}
-          className="flex h-12 items-center gap-2 rounded-2xl border border-gray-200 bg-white px-4 text-base text-gray-700 outline-none transition-colors hover:bg-gray-50 focus-visible:ring-2 focus-visible:ring-blue-500 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200 dark:hover:bg-gray-800"
-        >
-          Теги
-          {filters.tags.length > 0 && (
-            <span className="rounded-full bg-blue-100 px-1.5 text-xs font-medium text-blue-700 dark:bg-blue-950 dark:text-blue-300">
-              {filters.tags.length}
-            </span>
-          )}
-        </button>
-      )}
+      <button
+        type="button"
+        onClick={() => setTagsOpen(true)}
+        className="flex h-12 items-center gap-2 rounded-2xl border border-gray-200 bg-white px-4 text-base text-gray-700 outline-none transition-colors hover:bg-gray-50 focus-visible:ring-2 focus-visible:ring-blue-500 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200 dark:hover:bg-gray-800"
+      >
+        Теги
+        {filters.tags.length > 0 && (
+          <span className="rounded-full bg-blue-100 px-1.5 text-xs font-medium text-blue-700 dark:bg-blue-950 dark:text-blue-300">
+            {filters.tags.length}
+          </span>
+        )}
+      </button>
 
-      <TagManager />
+      <TagManager
+        open={tagsOpen}
+        category={filters.category}
+        selected={filters.tags}
+        onChange={tags => set('tags', tags)}
+        onClose={() => setTagsOpen(false)}
+      />
 
       <ChoiceSheet
         open={contextOpen}
@@ -122,33 +112,6 @@ export function TaskFilters({ filters, onChange }: TaskFiltersProps) {
         onClose={() => setContextOpen(false)}
       />
 
-      {tagsOpen && (
-        <Modal onClose={() => setTagsOpen(false)} title="Теги" size="md" layer="confirm">
-          <div className="space-y-3">
-            <div className="flex flex-wrap gap-2">
-              {displayedTags.map(tag => (
-              <TagChip
-                key={tag.id}
-                name={tag.name}
-                color={tag.color}
-                size="md"
-                selected={filters.tags.includes(tag.name)}
-                onClick={() => toggleTag(tag.name)}
-              />
-              ))}
-            </div>
-            {filters.tags.length > 0 && (
-              <button
-                type="button"
-                onClick={() => set('tags', [])}
-                className="text-sm text-blue-600 dark:text-blue-400"
-              >
-                Сбросить теги
-              </button>
-            )}
-          </div>
-        </Modal>
-      )}
     </div>
   )
 }
