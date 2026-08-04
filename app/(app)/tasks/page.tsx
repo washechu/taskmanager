@@ -223,7 +223,6 @@ function TasksPageInner() {
             initial={{
               project_id: creating.projectId ?? null,
               category: projects.find(project => project.id === creating.projectId)?.category,
-              assignees: projects.find(project => project.id === creating.projectId)?.assignees,
             }}
             defaultAssignee={currentUser.assignee}
             lockCategory={!!creating.projectId}

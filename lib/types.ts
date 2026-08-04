@@ -88,24 +88,6 @@ export interface Tag {
   created_at: string
 }
 
-/**
- * Фиксированный словарь тегов. Задачи хранят имена тегов, поэтому
- * сохраняем точные названия из текущего продукта.
- */
-export const FIXED_TAGS: Tag[] = [
-  ...(['personal', 'family'] as const).flatMap(scope => [
-    { id: `${scope}-travel`,   name: '✈️ Путешествия', color: 'blue',   scope, created_at: '' },
-    { id: `${scope}-home`,     name: '🏠 Дом',          color: 'orange', scope, created_at: '' },
-    { id: `${scope}-charlie`,  name: '🐶 Чарли',       color: 'green',  scope, created_at: '' },
-    { id: `${scope}-beauty`,   name: '💅 Бьюти',        color: 'purple', scope, created_at: '' },
-    { id: `${scope}-health`,   name: '💊 Здоровье',     color: 'red',    scope, created_at: '' },
-    { id: `${scope}-finance`,  name: '💰 Финансы',      color: 'orange', scope, created_at: '' },
-    { id: `${scope}-weekend`,  name: '😎 Выходные',     color: 'yellow', scope, created_at: '' },
-    { id: `${scope}-shopping`, name: '🛍️ Шоппинг',     color: 'purple', scope, created_at: '' },
-  ]),
-  { id: 'work-work', name: '💼 Работа', color: 'gray', scope: 'work', created_at: '' },
-]
-
 // Тип расписания привычки.
 // - daily      — каждый день; weekdays/monthdays игнорируются
 // - weekdays   — по конкретным дням недели (ISO 1=Пн … 7=Вс)
